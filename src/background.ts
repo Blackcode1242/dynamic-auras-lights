@@ -67,13 +67,18 @@ function effectProps(token: Image, cfg: AuraConfig, dpi: number, effectRotation:
 // o próprio Owlbear move efeitos anexados junto com o item.
 // Cone, linha e quadrado incluem a rotação do token: como o Owlbear gira os efeitos anexados junto com o item,
 // o efeito é corrigido a cada giro (cone/linha voltam à direção fixa; o quadrado acompanha o token).
+function auraZIndex() {
+  // Mantém a iluminação acima dos itens comuns e alterna apenas a posição relativa ao filtro.
+  return clock?.visualPriority === "day-cycle" ? 1000000 : 1000001;
+}
+
 function signature(item: Image | Area, cfg: AuraConfig, dpi: number, quality: Quality) {
   if (isImage(item)) {
     const rot = isDirectional(cfg) || cfg.shape === "square" ? item.rotation : 0;
-    return JSON.stringify([cfg, dpi, quality, rot, item.scale, item.image.width, item.image.height, item.grid]);
+    return JSON.stringify([cfg, dpi, quality, rot, item.scale, item.image.width, item.image.height, item.grid, clock?.visualPriority ?? "aura"]);
   }
   const shape = isShape(item) ? [item.shapeType, item.width, item.height] : [hash(JSON.stringify(item.points))];
-  return JSON.stringify([cfg, dpi, quality, shape, item.scale, item.rotation]);
+  return JSON.stringify([cfg, dpi, quality, shape, item.scale, item.rotation, clock?.visualPriority ?? "aura"]);
 }
 
 function hash(text: string) {
@@ -123,6 +128,8 @@ function createEffect(item: Image | Area, cfg: AuraConfig, dpi: number, quality:
     .attachedTo(item.id)
     .layer(props.layer)
     .blendMode(props.blendMode)
+    .zIndex(auraZIndex())
+    .disableAutoZIndex(true)
     .locked(true)
     .disableHit(true)
     .uniforms(props.uniforms)
@@ -217,6 +224,8 @@ async function sync() {
         fx.position = props.position;
         fx.layer = props.layer;
         fx.blendMode = props.blendMode;
+        fx.zIndex = auraZIndex();
+        fx.disableAutoZIndex = true;
         fx.uniforms = props.uniforms;
         fx.sksl = props.sksl;
         fx.metadata[SIG] = u.sig;
@@ -411,6 +420,8 @@ function buildSpecialEffect(run: Run, st: RunState) {
     .position({ x: frame.x, y: frame.y })
     .layer((run.placement === "above" ? "ATTACHMENT" : "DRAWING") as Layer)
     .blendMode(run.blendMode)
+    .zIndex(auraZIndex())
+    .disableAutoZIndex(true)
     .locked(true)
     .disableHit(true)
     .uniforms(specialUniforms(run, st))
@@ -444,6 +455,12 @@ async function syncSpecials() {
   for (const [runId, { run, st }] of wanted) {
     const existing = keep.get(runId);
     if (existing) {
+      await OBR.scene.local.updateItems([existing.id], drafts => {
+        for (const draft of drafts) {
+          (draft as any).zIndex = auraZIndex();
+          (draft as any).disableAutoZIndex = true;
+        }
+      });
       specialLocals.set(runId, { itemId: existing.id, stage: st.stage });
       continue;
     }

@@ -7,6 +7,7 @@ export const CLOCK_KEY = "com.example.dynamic-day-cycle/state";
 
 export type TintLayer = "DRAWING" | "ATTACHMENT";
 export type Schedule = "always" | "night" | "day";
+export type VisualPriority = "aura" | "day-cycle";
 
 export type ClockState = {
   enabled: boolean;      // ciclo ligado nesta cena
@@ -20,6 +21,7 @@ export type ClockState = {
   strength: number;      // 0.2 a 1: força do filtro (1 = noite bem escura)
   tintLayer: TintLayer;  // DRAWING = só o mapa; ATTACHMENT = mapa e tokens
   stagger: number;       // minutos de variação aleatória no horário em que cada luz acende/apaga
+  visualPriority: VisualPriority; // ordem visual em relação ao filtro do Dynamic Day Cycle
 };
 
 export const DEFAULT_CLOCK: ClockState = {
@@ -33,7 +35,8 @@ export const DEFAULT_CLOCK: ClockState = {
   tint: true,
   strength: 0.85,
   tintLayer: "DRAWING",
-  stagger: 20
+  stagger: 20,
+  visualPriority: "aura"
 };
 
 export const SPEEDS = [0.25, 0.5, 1, 1.5, 2, 4, 8, 16, 32, 60, 64, 120, 240, 720];
@@ -57,7 +60,8 @@ export function normalizeClock(raw: unknown): ClockState {
     tint: r.tint !== false,
     strength: num(r.strength, d.strength, 0.2, 1),
     tintLayer: r.tintLayer === "ATTACHMENT" ? "ATTACHMENT" : "DRAWING",
-    stagger: num(r.stagger, d.stagger, 0, 90)
+    stagger: num(r.stagger, d.stagger, 0, 90),
+    visualPriority: r.visualPriority === "day-cycle" ? "day-cycle" : "aura"
   };
 }
 
