@@ -68,8 +68,8 @@ function effectProps(token: Image, cfg: AuraConfig, dpi: number, effectRotation:
 // Cone, linha e quadrado incluem a rotação do token: como o Owlbear gira os efeitos anexados junto com o item,
 // o efeito é corrigido a cada giro (cone/linha voltam à direção fixa; o quadrado acompanha o token).
 function auraZIndex() {
-  // O z-index é comparado dentro da camada do Owlbear. O filtro e a aura usam valores opostos.
-  return clock?.visualPriority === "day-cycle" ? -100 : 100;
+  // Mantém a iluminação acima dos itens comuns e alterna apenas a posição relativa ao filtro.
+  return clock?.visualPriority === "day-cycle" ? 1000000 : 1000001;
 }
 
 function signature(item: Image | Area, cfg: AuraConfig, dpi: number, quality: Quality) {
