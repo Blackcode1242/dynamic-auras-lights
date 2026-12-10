@@ -83,7 +83,7 @@ function render() {
 
       <section id="editor" class="panel" hidden>
         <div class="sel" id="selInfo"></div>
-        <p id="inactiveHint" class="hint" hidden>Este item não possui aura ou luz ativa para editar. Ative o efeito pelo menu de contexto do token ou desenho. Os efeitos especiais continuam disponíveis separadamente.</p>
+        <p id="inactiveHint" class="hint" hidden>Este item não possui aura ativa. Use Ambiente para configurar elementos contínuos do cenário ou Especiais para disparos pontuais. Para criar uma aura, use o menu de contexto do token ou desenho.</p>
 
         <nav class="editor-tabs" aria-label="Categorias de configuração">
           <button type="button" class="tab-button is-active" data-tab="effect">Efeitos</button>
@@ -153,6 +153,7 @@ function render() {
             </div>
             <div class="section-content">
               <p id="envSelectionHint" class="hint">O ambiente será vinculado ao token ou desenho selecionado e ocupará a área dele. Use um desenho maior para criar uma região ampla.</p>
+              <p class="hint small">A mesma peça não exibe Aura e Ambiente ao mesmo tempo. Ao ativar uma aura, o ambiente fica suspenso e retorna quando a aura for desligada.</p>
               <div>
                 <label for="envEffect">Elemento ambiental</label>
                 <select id="envEffect">${environmentOptions()}</select>
