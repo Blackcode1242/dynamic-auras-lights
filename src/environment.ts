@@ -4,14 +4,7 @@ import type { BlendModeName, Placement } from "./shared";
 export const ENVIRONMENT_KEY = "com.example.dynamic-auras-lights/environment";
 export const ENVIRONMENT_DRAFT_KEY = "com.example.dynamic-auras-lights/environment-draft";
 
-export type EnvironmentId =
-  | "smoke"
-  | "light-rays"
-  | "leaves"
-  | "dust"
-  | "embers"
-  | "caustics"
-  | "foliage-shadows";
+export type EnvironmentId = "smoke" | "light-rays" | "leaves" | "dust" | "embers";
 
 export type EnvironmentDef = {
   label: string;
@@ -28,46 +21,34 @@ export type EnvironmentDef = {
 
 export const ENVIRONMENTS: Record<EnvironmentId, EnvironmentDef> = {
   smoke: {
-    label: "Fumaça subindo",
-    description: "Colunas de fumaça orgânica, com redemoinhos e transparência variável.",
-    color: "#b9b9b2", intensity: 0.72, speed: 0.75, density: 1.1, scale: 1,
+    label: "Fumaça",
+    description: "Fumaça volumétrica que sobe em espirais, se dispersa e deriva com o vento.",
+    color: "#b9b9b2", intensity: 0.76, speed: 0.72, density: 1.05, scale: 1.15,
     direction: 270, blendMode: "SRC_OVER", placement: "above"
   },
   "light-rays": {
     label: "Raios de luz",
-    description: "Feixes volumétricos com bordas suaves e oscilações sutis.",
-    color: "#ffe3a6", intensity: 0.72, speed: 0.22, density: 1.15, scale: 1,
+    description: "Feixes largos de luz com penumbra, variação suave e orientação ajustável.",
+    color: "#ffe3a6", intensity: 0.68, speed: 0.22, density: 1.1, scale: 1.15,
     direction: 90, blendMode: "SCREEN", placement: "above"
   },
   leaves: {
-    label: "Folhas caindo",
-    description: "Folhas individuais girando e derivando em correntes de vento.",
-    color: "#c88b43", intensity: 0.88, speed: 0.8, density: 1, scale: 1,
-    direction: 18, blendMode: "SRC_OVER", placement: "above"
+    label: "Folhas ao vento",
+    description: "Folhas individuais que giram, caem e atravessam a região seguindo o vento.",
+    color: "#c88b43", intensity: 0.9, speed: 0.8, density: 1, scale: 1,
+    direction: 90, blendMode: "SRC_OVER", placement: "above"
   },
   dust: {
     label: "Poeira suspensa",
-    description: "Partículas pequenas flutuando em camadas e diferentes profundidades.",
-    color: "#e4d4ad", intensity: 0.62, speed: 0.28, density: 1, scale: 1,
+    description: "Partículas leves que flutuam lentamente em correntes de ar.",
+    color: "#e4d4ad", intensity: 0.7, speed: 0.35, density: 1.1, scale: 1,
     direction: 0, blendMode: "SCREEN", placement: "above"
   },
   embers: {
     label: "Brasas e fagulhas",
-    description: "Pontos incandescentes que sobem com rastros curtos e brilho pulsante.",
-    color: "#ff782e", intensity: 0.92, speed: 1.1, density: 1, scale: 1,
+    description: "Pontos incandescentes com núcleo quente, rastros alongados e deriva direcional.",
+    color: "#ff6a24", intensity: 1.05, speed: 0.95, density: 1, scale: 1.1,
     direction: 270, blendMode: "PLUS", placement: "above"
-  },
-  caustics: {
-    label: "Reflexos aquáticos",
-    description: "Redes luminosas ondulantes, como luz refratada sob a água.",
-    color: "#65c9e8", intensity: 0.58, speed: 0.55, density: 1, scale: 1,
-    direction: 0, blendMode: "SCREEN", placement: "above"
-  },
-  "foliage-shadows": {
-    label: "Sombras de folhagens",
-    description: "Silhuetas de folhas e galhos balançando sobre o cenário.",
-    color: "#26351e", intensity: 0.52, speed: 0.2, density: 1.1, scale: 1,
-    direction: 0, blendMode: "MULTIPLY", placement: "above"
   }
 };
 
@@ -86,8 +67,7 @@ export type EnvironmentConfig = {
 };
 
 export function defaultEnvironment(effect: EnvironmentId = "smoke"): EnvironmentConfig {
-  const def = ENVIRONMENTS[effect];
-  return { effect, ...def };
+  return { effect, ...ENVIRONMENTS[effect] };
 }
 
 const BLENDS = new Set<BlendModeName>([
@@ -121,9 +101,14 @@ export function normalizeEnvironment(raw: unknown): EnvironmentConfig {
   };
 }
 
+// Configurações de efeitos removidos não são reativadas silenciosamente como outro efeito.
+// A UI ainda consegue reconhecê-las pelo metadado e removê-las da peça.
 export function getEnvironment(item: Item): EnvironmentConfig | null {
   const raw = item.metadata?.[ENVIRONMENT_KEY];
-  return raw && typeof raw === "object" ? normalizeEnvironment(raw) : null;
+  if (!raw || typeof raw !== "object") return null;
+  const effect = (raw as Record<string, unknown>).effect;
+  if (typeof effect !== "string" || !(effect in ENVIRONMENTS)) return null;
+  return normalizeEnvironment(raw);
 }
 
 export function loadEnvironmentDraft(): EnvironmentConfig {
