@@ -2,7 +2,7 @@ import OBR, { buildEffect, isImage, isShape } from "@owlbear-rodeo/sdk";
 import type { Image, Item, Layer } from "@owlbear-rodeo/sdk";
 import {
   AURA_KEY, EDITOR_ID, EXTENSION_ID, SETTINGS_KEY, areaGeometry, areaPolygon, getAura,
-  getSettings, hexToRgb, isArea, isAuraTarget, isDirectional, loadDraft, rotate, shaderFor,
+  getSettings, hexToRgb, isArea, isAuraTarget, isDirectional, normalizeConfig, rotate, shaderFor,
   showDrawing, tokenCenter, tokenShapeUniforms, USE_SIDEBAR, VERSION, writeSharedSelection
 } from "./shared";
 import type { Area, AuraConfig, Quality } from "./shared";
@@ -300,6 +300,35 @@ const drawingTypes = [
   { key: "type", value: "LINE" }
 ];
 
+// Converte a distância padrão de 3 metros para unidades de célula da escala atual do Owlbear.
+// A configuração interna do efeito usa células, não metros.
+const METERS_PER_GRID_UNIT: Record<string, number> = {
+  m: 1, meter: 1, meters: 1, metre: 1, metres: 1,
+  cm: 0.01, mm: 0.001, km: 1000,
+  ft: 0.3048, feet: 0.3048, foot: 0.3048,
+  in: 0.0254, inch: 0.0254, inches: 0.0254,
+  yd: 0.9144, yard: 0.9144, yards: 0.9144,
+  mi: 1609.344, mile: 1609.344, miles: 1609.344
+};
+
+async function initialAuraConfig(): Promise<AuraConfig> {
+  // Fallback para cenas sem escala métrica reconhecida: 3 células.
+  let radius = 3;
+  try {
+    const scale = await OBR.scene.grid.getScale();
+    const unit = String(scale.parsed?.unit ?? "").trim().toLowerCase();
+    const multiplier = scale.parsed?.multiplier;
+    const metersPerUnit = METERS_PER_GRID_UNIT[unit];
+    const metersPerCell = typeof multiplier === "number" ? multiplier * (metersPerUnit ?? NaN) : NaN;
+    if (Number.isFinite(metersPerCell) && metersPerCell > 0) radius = 3 / metersPerCell;
+  } catch (error) {
+    console.warn("Dynamic Auras: não foi possível ler a escala do grid; usando 3 células como padrão.", error);
+  }
+
+  // Não usa loadDraft(): a ativação sempre começa limpa, sem herdar a iluminação anterior.
+  return normalizeConfig({ preset: "static", radius, shape: "circle" });
+}
+
 function setupContextMenu() {
   OBR.contextMenu.create({
     id: `${EXTENSION_ID}/enable`,
@@ -310,7 +339,7 @@ function setupContextMenu() {
     }],
     async onClick(context) {
       writeSharedSelection(context.items.map((i) => i.id));
-      const config = loadDraft();
+      const config = await initialAuraConfig();
       await OBR.scene.items.updateItems(context.items, (items) => {
         for (const item of items) item.metadata[AURA_KEY] = { ...config };
       });
@@ -357,8 +386,7 @@ function setupContextMenu() {
       const targets = context.items.filter(isArea);
       if (!targets.length) return;
       writeSharedSelection(targets.map((item) => item.id));
-      // Em desenhos o "raio" é a expansão da luz para fora do contorno: começa em 1 quadrado.
-      const config = { ...loadDraft(), radius: 1 };
+      const config = await initialAuraConfig();
       await OBR.scene.items.updateItems(targets, (items) => {
         for (const item of items) item.metadata[AURA_KEY] = { ...config };
       });
