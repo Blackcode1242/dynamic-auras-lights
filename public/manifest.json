@@ -4,12 +4,12 @@
   "manifest_version": 1,
   "description": "Uma extensão que aplica luzes e efeitos de ambiente dinâmicos para seu Owlbear Rodeo.",
   "author": "Blackcode1242",
-  "icon": "https://blackcode1242.github.io/dynamic-auras-lights/icon.svg",
-  "background_url": "https://blackcode1242.github.io/dynamic-auras-lights/background.html",
+  "icon": "https://blackcode1242.github.io/dynamic-auras-lights/icon.svg?v=1.11.0",
+  "background_url": "https://blackcode1242.github.io/dynamic-auras-lights/background.html?v=1.11.0",
   "action": {
     "title": "Dynamic Auras",
-    "icon": "https://blackcode1242.github.io/dynamic-auras-lights/icon.svg",
-    "popover": "https://blackcode1242.github.io/dynamic-auras-lights/",
+    "icon": "https://blackcode1242.github.io/dynamic-auras-lights/icon.svg?v=1.11.0",
+    "popover": "https://blackcode1242.github.io/dynamic-auras-lights/?v=1.11.0",
     "height": 580,
     "width": 640
   }
