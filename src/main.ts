@@ -12,10 +12,17 @@ import {
   readRuns, saveSpecialDraft, snapshotGeometry
 } from "./special";
 import type { SpecialConfig, SpecialId } from "./special";
+import {
+  ENVIRONMENT_KEY, ENVIRONMENT_IDS, ENVIRONMENTS, getEnvironment, loadEnvironmentDraft,
+  normalizeEnvironment, saveEnvironmentDraft
+} from "./environment";
+import type { EnvironmentConfig, EnvironmentId } from "./environment";
+import { environmentShader } from "./environment-shaders";
 import type { Area, AuraConfig, BlendModeName, Direction, Group, Placement, Preset, PresetDef, Quality, Schedule, Shape } from "./shared";
 
 let selected: (Image | Area)[] = [];
 let activeSelected: (Image | Area)[] = [];
+let activeEnvironmentSelected: (Image | Area)[] = [];
 let draft: AuraConfig = loadDraft();
 let lastEdit = 0;
 let manualIds: string[] = [];
@@ -53,6 +60,12 @@ function specialOptions() {
   return group("event", "Acontecimentos") + group("phenomenon", "Fenômenos");
 }
 
+function environmentOptions() {
+  return ENVIRONMENT_IDS.map((id) =>
+    `<option value="${id}">${ENVIRONMENTS[id].label}</option>`
+  ).join("");
+}
+
 function render() {
   const app = document.querySelector<HTMLDivElement>("#app")!;
   app.innerHTML = `
@@ -64,7 +77,7 @@ function render() {
 
       <section id="empty" class="panel">
         <p class="empty-title">Nenhum efeito ativo selecionado</p>
-        <p class="hint">Selecione no mapa um token ou desenho que já tenha um efeito ativo. Para ativar, clique com o botão direito no item e escolha a opção de ativação.</p>
+        <p class="hint">Selecione um token ou desenho no mapa para configurar uma aura, criar um ambiente ou disparar um efeito especial.</p>
         <label for="pick">Ou escolha um efeito ativo pela lista</label>
         <select id="pick"><option value="">— efeitos ativos —</option></select>
       </section>
@@ -76,6 +89,7 @@ function render() {
         <nav class="editor-tabs" aria-label="Categorias de configuração">
           <button type="button" class="tab-button is-active" data-tab="effect">Efeitos</button>
           <button type="button" class="tab-button" data-tab="advanced">Avançado</button>
+          <button type="button" class="tab-button" data-tab="environment">Ambiente</button>
           <button type="button" class="tab-button" data-tab="special">Especiais</button>
         </nav>
 
@@ -130,6 +144,64 @@ function render() {
               <div><label for="softness">Suavidade <output id="softnessValue"></output></label><input id="softness" type="range" min="0" max="1" step="0.01" /></div>
               <div><label for="intensity">Intensidade <output id="intensityValue"></output></label><input id="intensity" type="range" min="0.1" max="1.5" step="0.01" /></div>
               <div><label for="speed">Velocidade <output id="speedValue"></output></label><input id="speed" type="range" min="0" max="8" step="0.1" /></div>
+            </div>
+          </section>
+
+          <section class="config-section environment-section" data-tab-panel="environment">
+            <div class="section-heading">
+              <h2>Ambiente</h2>
+              <p>Elementos visuais contínuos para dar vida à região selecionada.</p>
+            </div>
+            <div class="section-content">
+              <p id="envSelectionHint" class="hint">O ambiente será vinculado ao token ou desenho selecionado e ocupará a área dele. Use um desenho maior para criar uma região ampla.</p>
+              <div>
+                <label for="envEffect">Elemento ambiental</label>
+                <select id="envEffect">${environmentOptions()}</select>
+                <p id="envDescription" class="hint small" style="margin-top:6px"></p>
+              </div>
+              <div class="row align-center">
+                <div class="grow">
+                  <label for="envColor">Cor do efeito</label>
+                  <input id="envColor" type="color" />
+                </div>
+                <div class="grow">
+                  <label for="envBlend">Mistura</label>
+                  <select id="envBlend">${BLEND_MODES.map((m) => `<option value="${m.value}">${m.label}</option>`).join("")}</select>
+                </div>
+              </div>
+              <div>
+                <label for="envIntensity">Intensidade <output id="envIntensityValue"></output></label>
+                <input id="envIntensity" type="range" min="0.05" max="1.5" step="0.01" />
+              </div>
+              <div>
+                <label for="envSpeed">Velocidade <output id="envSpeedValue"></output></label>
+                <input id="envSpeed" type="range" min="0" max="4" step="0.05" />
+              </div>
+              <div class="row">
+                <div class="grow">
+                  <label for="envDensity">Densidade <output id="envDensityValue"></output></label>
+                  <input id="envDensity" type="range" min="0.2" max="2.5" step="0.05" />
+                </div>
+                <div class="grow">
+                  <label for="envScale">Tamanho <output id="envScaleValue"></output></label>
+                  <input id="envScale" type="range" min="0.35" max="3" step="0.05" />
+                </div>
+              </div>
+              <div id="envDirectionRow">
+                <label for="envDirection">Direção / vento <output id="envDirectionValue"></output></label>
+                <input id="envDirection" type="range" min="0" max="360" step="5" />
+              </div>
+              <div class="row align-center">
+                <div class="grow">
+                  <label for="envPlacement">Camada</label>
+                  <select id="envPlacement"><option value="below">Abaixo dos tokens</option><option value="above">Acima dos tokens</option></select>
+                </div>
+              </div>
+              <div class="row" style="margin-top:5px">
+                <button type="button" id="envActivate" class="grow">Ativar ambiente</button>
+                <button type="button" id="envRemove" class="grow" hidden>Remover ambiente</button>
+              </div>
+              <p id="envStatus" class="status" hidden></p>
             </div>
           </section>
 
@@ -292,11 +364,34 @@ function render() {
   const spClear = $<HTMLButtonElement>("#spClear");
   const spStatus = $<HTMLElement>("#spStatus");
   const inactiveHint = $<HTMLElement>("#inactiveHint");
-  let currentTab: "effect" | "advanced" | "special" = "effect";
+  const envEffect = $<HTMLSelectElement>("#envEffect");
+  const envDescription = $<HTMLElement>("#envDescription");
+  const envColor = $<HTMLInputElement>("#envColor");
+  const envBlend = $<HTMLSelectElement>("#envBlend");
+  const envIntensity = $<HTMLInputElement>("#envIntensity");
+  const envSpeed = $<HTMLInputElement>("#envSpeed");
+  const envDensity = $<HTMLInputElement>("#envDensity");
+  const envScale = $<HTMLInputElement>("#envScale");
+  const envDirection = $<HTMLInputElement>("#envDirection");
+  const envPlacement = $<HTMLSelectElement>("#envPlacement");
+  const envIntensityValue = $<HTMLOutputElement>("#envIntensityValue");
+  const envSpeedValue = $<HTMLOutputElement>("#envSpeedValue");
+  const envDensityValue = $<HTMLOutputElement>("#envDensityValue");
+  const envScaleValue = $<HTMLOutputElement>("#envScaleValue");
+  const envDirectionValue = $<HTMLOutputElement>("#envDirectionValue");
+  const envDirectionRow = $<HTMLElement>("#envDirectionRow");
+  const envSelectionHint = $<HTMLElement>("#envSelectionHint");
+  const envActivate = $<HTMLButtonElement>("#envActivate");
+  const envRemove = $<HTMLButtonElement>("#envRemove");
+  const envStatus = $<HTMLElement>("#envStatus");
+  let currentTab: "effect" | "advanced" | "environment" | "special" = "effect";
   let lastActiveSelectionKey = "";
+  let lastEnvironmentSelectionKey = "";
   let spDraft: SpecialConfig = loadSpecialDraft();
+  let environmentDraft: EnvironmentConfig = loadEnvironmentDraft();
+  let environmentWriteTimer: number | undefined;
 
-  function setTab(tab: "effect" | "advanced" | "special") {
+  function setTab(tab: "effect" | "advanced" | "environment" | "special") {
     currentTab = tab;
     app.querySelectorAll<HTMLButtonElement>(".tab-button").forEach((item) => {
       const selectedTab = item.dataset.tab === tab;
@@ -310,7 +405,11 @@ function render() {
   app.querySelectorAll<HTMLButtonElement>(".tab-button").forEach((button) => {
     button.addEventListener("click", () => {
       const tab = button.dataset.tab;
-      if (tab === "effect" || tab === "advanced" || tab === "special") setTab(tab);
+      if (tab === "effect" || tab === "advanced" || tab === "environment" || tab === "special") {
+        const environmentTab = app.querySelector<HTMLButtonElement>('[data-tab="environment"]');
+        if (tab === "environment" && environmentTab?.disabled) return;
+        setTab(tab);
+      }
     });
   });
   setTab("effect");
@@ -414,33 +513,51 @@ function render() {
   function updateView(syncControls: boolean) {
     const hasSelection = selected.length > 0;
     const hasActive = activeSelected.length > 0;
+    const hasEnvironment = activeEnvironmentSelected.length > 0;
     emptyEl.hidden = hasSelection;
     editorEl.hidden = !hasSelection;
     if (!hasSelection) {
       lastActiveSelectionKey = "";
+      lastEnvironmentSelectionKey = "";
       return;
     }
 
-    // Sem aura ativa, as abas de configuração contínua desaparecem; efeitos especiais seguem independentes.
     const activeKey = activeSelected.map((item) => item.id).join(",");
-    if (!hasActive && currentTab !== "special") setTab("special");
-    else if (hasActive && activeKey !== lastActiveSelectionKey) setTab("effect");
+    const environmentKey = activeEnvironmentSelected.map((item) => item.id).join(",");
+    if (hasActive && (activeKey !== lastActiveSelectionKey || currentTab === "environment")) setTab("effect");
+    else if (!hasActive && hasEnvironment && environmentKey !== lastEnvironmentSelectionKey) setTab("environment");
+    else if (!hasActive && !hasEnvironment && currentTab !== "environment" && currentTab !== "special") setTab("special");
     lastActiveSelectionKey = activeKey;
-    app.querySelectorAll<HTMLButtonElement>(".tab-button").forEach((button) => {
-      button.hidden = button.dataset.tab !== "special" && !hasActive;
-    });
-    inactiveHint.hidden = hasActive;
+    lastEnvironmentSelectionKey = environmentKey;
 
-    const displayItems = hasActive ? activeSelected : selected;
+    const environmentTab = app.querySelector<HTMLButtonElement>('[data-tab="environment"]')!;
+    environmentTab.disabled = hasActive;
+    environmentTab.title = hasActive
+      ? "Desative a aura deste objeto para usar o Ambiente."
+      : "Configurar elementos visuais contínuos do cenário.";
+    app.querySelectorAll<HTMLButtonElement>(".tab-button").forEach((button) => {
+      if (button.dataset.tab === "effect" || button.dataset.tab === "advanced") button.hidden = !hasActive;
+      else button.hidden = false;
+    });
+    inactiveHint.hidden = hasActive || hasEnvironment;
+
+    const displayItems = hasActive ? activeSelected : hasEnvironment ? activeEnvironmentSelected : selected;
     selInfo.textContent = displayItems.length === 1
       ? (displayItems[0].name || (isArea(displayItems[0]) ? "Desenho sem nome" : "Token sem nome"))
       : `${displayItems.length} itens selecionados`;
     const areas = activeSelected.filter(isArea);
     hideRow.hidden = areas.length === 0;
     hideEl.checked = areas.length > 0 && areas.every(isHidden);
+    envActivate.hidden = hasEnvironment;
+    envRemove.hidden = !hasEnvironment;
+    envSelectionHint.textContent = hasEnvironment
+      ? "Ambiente ativo neste objeto. As alterações são sincronizadas com todos os jogadores."
+      : "O ambiente ficará vinculado ao token ou desenho selecionado e ocupará a área dele. Use um desenho maior para criar uma região ampla.";
     if (hasActive) {
       if (syncControls) writeUi(draft);
       else updateRows();
+    } else if (hasEnvironment && syncControls) {
+      writeEnvironmentUi(environmentDraft);
     }
   }
 
@@ -483,6 +600,7 @@ function render() {
       if (!ready) {
         selected = [];
         activeSelected = [];
+        activeEnvironmentSelected = [];
         updateView(true);
         showDiag(d);
         return;
@@ -514,12 +632,16 @@ function render() {
       d["tipo/camada"] = items.map((i) => `${i.type}/${i.layer}`).join(", ") || "-";
       selected = items.filter(isAuraTarget);
       activeSelected = selected.filter((item) => Boolean(getAura(item)));
+      activeEnvironmentSelected = selected.filter((item) => !getAura(item) && Boolean(getEnvironment(item)));
       d["alvos válidos"] = String(selected.length);
       d["efeitos ativos selecionados"] = String(activeSelected.length);
+      d["ambientes ativos selecionados"] = String(activeEnvironmentSelected.length);
       const source = activeSelected[0];
       const idle = Date.now() - lastEdit > 700;
       const sync = mode === "force" || mode === "poll" || idle;
       if (source && sync) draft = normalizeConfig(getAura(source));
+      const environmentSource = activeEnvironmentSelected[0];
+      if (!source && environmentSource && sync) environmentDraft = normalizeEnvironment(getEnvironment(environmentSource));
       updateView(sync);
       if (!selected.length) await fillPicker();
     } catch (error) {
@@ -535,6 +657,138 @@ function render() {
     if (!activeSelected.length) return;
     window.clearTimeout(writeTimer);
     writeTimer = window.setTimeout(() => { writeAura(draft); }, 40);
+  }
+
+  // ---- Ambientes contínuos ----
+  function writeEnvironmentUi(cfg: EnvironmentConfig) {
+    envEffect.value = cfg.effect;
+    envDescription.textContent = ENVIRONMENTS[cfg.effect].description;
+    envColor.value = cfg.color;
+    envBlend.value = cfg.blendMode;
+    envIntensity.value = String(cfg.intensity);
+    envSpeed.value = String(cfg.speed);
+    envDensity.value = String(cfg.density);
+    envScale.value = String(cfg.scale);
+    envDirection.value = String(cfg.direction);
+    envPlacement.value = cfg.placement;
+    updateEnvironmentOutputs();
+    envDirectionRow.hidden = cfg.effect === "dust" || cfg.effect === "caustics" || cfg.effect === "foliage-shadows";
+  }
+
+  function readEnvironmentUi(): EnvironmentConfig {
+    return normalizeEnvironment({
+      effect: envEffect.value as EnvironmentId,
+      color: envColor.value,
+      blendMode: envBlend.value,
+      intensity: Number(envIntensity.value),
+      speed: Number(envSpeed.value),
+      density: Number(envDensity.value),
+      scale: Number(envScale.value),
+      direction: Number(envDirection.value),
+      placement: envPlacement.value
+    });
+  }
+
+  function updateEnvironmentOutputs() {
+    envIntensityValue.value = `${Math.round(Number(envIntensity.value) * 100)}%`;
+    envSpeedValue.value = `${Number(envSpeed.value).toFixed(2)}×`;
+    envDensityValue.value = `${Number(envDensity.value).toFixed(2)}×`;
+    envScaleValue.value = `${Number(envScale.value).toFixed(2)}×`;
+    envDirectionValue.value = `${envDirection.value}°`;
+  }
+
+  function environmentMessage(message: string) {
+    envStatus.textContent = message;
+    envStatus.hidden = !message;
+  }
+
+  async function writeEnvironment(config: EnvironmentConfig) {
+    if (!activeEnvironmentSelected.length || activeSelected.length) return;
+    try {
+      await OBR.scene.items.updateItems(activeEnvironmentSelected, (items) => {
+        for (const item of items) {
+          if (getAura(item)) continue;
+          item.metadata[ENVIRONMENT_KEY] = { ...config };
+        }
+      });
+      environmentMessage("");
+    } catch (error) {
+      console.error(error);
+      environmentMessage("Não foi possível salvar o ambiente.");
+    }
+  }
+
+  function commitEnvironment() {
+    lastEdit = Date.now();
+    saveEnvironmentDraft(environmentDraft);
+    updateEnvironmentOutputs();
+    if (!activeEnvironmentSelected.length || activeSelected.length) return;
+    window.clearTimeout(environmentWriteTimer);
+    environmentWriteTimer = window.setTimeout(() => { void writeEnvironment(environmentDraft); }, 70);
+  }
+
+  function onEnvironmentEdit() {
+    environmentDraft = readEnvironmentUi();
+    commitEnvironment();
+  }
+
+  function onEnvironmentEffect() {
+    const effect = envEffect.value as EnvironmentId;
+    const def = ENVIRONMENTS[effect];
+    environmentDraft = normalizeEnvironment({
+      ...readEnvironmentUi(),
+      effect,
+      color: def.color,
+      intensity: def.intensity,
+      speed: def.speed,
+      density: def.density,
+      scale: def.scale,
+      direction: def.direction,
+      blendMode: def.blendMode,
+      placement: def.placement
+    });
+    writeEnvironmentUi(environmentDraft);
+    commitEnvironment();
+  }
+
+  async function activateEnvironment() {
+    if (!selected.length) { environmentMessage("Selecione um token ou desenho primeiro."); return; }
+    if (activeSelected.length) {
+      environmentMessage("Este objeto já possui uma aura. Desative a aura antes de ativar um ambiente.");
+      return;
+    }
+    try {
+      const config = readEnvironmentUi();
+      saveEnvironmentDraft(config);
+      await OBR.scene.items.updateItems(selected, (items) => {
+        for (const item of items) {
+          if (getAura(item)) continue;
+          item.metadata[ENVIRONMENT_KEY] = { ...config };
+        }
+      });
+      environmentDraft = config;
+      await refresh("force");
+      setTab("environment");
+      environmentMessage("");
+    } catch (error) {
+      console.error(error);
+      environmentMessage("Não foi possível ativar o ambiente.");
+    }
+  }
+
+  async function removeEnvironment() {
+    if (!activeEnvironmentSelected.length) return;
+    try {
+      await OBR.scene.items.updateItems(activeEnvironmentSelected, (items) => {
+        for (const item of items) delete item.metadata[ENVIRONMENT_KEY];
+      });
+      activeEnvironmentSelected = [];
+      await refresh("force");
+      environmentMessage("");
+    } catch (error) {
+      console.error(error);
+      environmentMessage("Não foi possível remover o ambiente.");
+    }
   }
 
   // ---- Efeitos especiais ----
@@ -681,10 +935,18 @@ function render() {
   for (const el of [spColor, spRadius, spDuration, spIntensity, spSpeed]) el.addEventListener("input", onSpecialEdit);
   for (const el of [spPlacement, spBlend, spPersist, spTrail, spReveal]) el.addEventListener("change", onSpecialEdit);
   spEffect.addEventListener("change", onSpecialEffect);
+  for (const el of [envColor, envIntensity, envSpeed, envDensity, envScale, envDirection]) {
+    el.addEventListener("input", onEnvironmentEdit);
+  }
+  for (const el of [envBlend, envPlacement]) el.addEventListener("change", onEnvironmentEdit);
+  envEffect.addEventListener("change", onEnvironmentEffect);
+  envActivate.addEventListener("click", () => { void activateEnvironment(); });
+  envRemove.addEventListener("click", () => { void removeEnvironment(); });
   spFire.addEventListener("click", () => { void fireSpecial(); });
   spStop.addEventListener("click", () => { void stopSpecial(false); });
   spClear.addEventListener("click", () => { void stopSpecial(true); });
   writeSpecialUi(spDraft);
+  writeEnvironmentUi(environmentDraft);
   dirPad.addEventListener("click", (event) => {
     const button = (event.target as HTMLElement).closest<HTMLButtonElement>(".dir-btn");
     if (!button) return;
