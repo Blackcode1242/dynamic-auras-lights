@@ -21,7 +21,7 @@ export type EnvironmentDef = {
 
 export const ENVIRONMENTS: Record<EnvironmentId, EnvironmentDef> = {
   smoke: {
-    label: "Fumaça",
+    label: "Fumaça volumétrica",
     description: "Massas densas vistas de cima: a fumaça cresce, se enrola em nuvens e se espalha com o vento.",
     color: "#b9b9b2", intensity: 0.94, speed: 0.62, density: 1.42, scale: 1.38,
     direction: 270, blendMode: "SRC_OVER", placement: "above"
@@ -33,19 +33,19 @@ export const ENVIRONMENTS: Record<EnvironmentId, EnvironmentDef> = {
     direction: 90, blendMode: "SCREEN", placement: "above"
   },
   leaves: {
-    label: "Folhas",
+    label: "Folhas ao vento",
     description: "Folhas individuais que giram, caem e atravessam a região seguindo o vento.",
     color: "#c88b43", intensity: 0.9, speed: 0.8, density: 1, scale: 1,
     direction: 90, blendMode: "SRC_OVER", placement: "above"
   },
   dust: {
-    label: "Poeira",
+    label: "Poeira suspensa",
     description: "Partículas leves que flutuam lentamente em correntes de ar.",
     color: "#e4d4ad", intensity: 0.7, speed: 0.35, density: 1.1, scale: 1,
     direction: 0, blendMode: "SCREEN", placement: "above"
   },
   embers: {
-    label: "Brasa",
+    label: "Brasas e fagulhas",
     description: "Pontos incandescentes com núcleo quente, rastros alongados e deriva direcional.",
     color: "#ff6a24", intensity: 1.14, speed: 0.90, density: 1.08, scale: 1.12,
     direction: 270, blendMode: "PLUS", placement: "above"

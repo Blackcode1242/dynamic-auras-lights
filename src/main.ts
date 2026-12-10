@@ -700,7 +700,7 @@ function render() {
       const sync = mode === "force" || mode === "poll" || idle;
       if (source && sync) draft = normalizeConfig(getAura(source));
       const environmentSource = activeEnvironmentSelected[0];
-      if (!source && environmentSource && sync) environmentDraft = normalizeEnvironment(getEnvironment(environmentSource));
+      if (environmentSource && sync) environmentDraft = normalizeEnvironment(getEnvironment(environmentSource));
       updateView(sync);
       if (!selected.length) await fillPicker();
     } catch (error) {
