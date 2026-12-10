@@ -349,8 +349,13 @@ function render() {
     const shape = shapeEl.value;
     const directional = shape === "cone" || shape === "line";
     coneRow.hidden = shape !== "cone";
-    // Desenhos também podem definir a largura do feixe, além da direção e do ângulo.
-    lineRow.hidden = shape !== "line";
+    // Desenhos usam largura própria também na base do cone; tokens mantêm a regra original.
+    const showBeamWidth = shape === "line" || (onlyAreas && shape === "cone");
+    lineRow.hidden = !showBeamWidth;
+    const widthLabel = lineRow.querySelector("label");
+    if (widthLabel) widthLabel.textContent = onlyAreas && shape === "cone"
+      ? "Largura da base do cone"
+      : "Largura da linha";
     dirRow.hidden = !directional;
     radiusLabel.textContent = onlyAreas ? (directional ? "Alcance" : "Expansão") : "Raio";
     spRadiusLabel.textContent = onlyAreas ? "Expansão" : "Raio (0 = tamanho da imagem)";
