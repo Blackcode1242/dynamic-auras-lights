@@ -293,7 +293,7 @@ function render() {
   const spStatus = $<HTMLElement>("#spStatus");
   const inactiveHint = $<HTMLElement>("#inactiveHint");
   let currentTab: "effect" | "advanced" | "special" = "effect";
-  let hadActiveSelection = false;
+  let lastActiveSelectionKey = "";
   let spDraft: SpecialConfig = loadSpecialDraft();
 
   function setTab(tab: "effect" | "advanced" | "special") {
@@ -412,14 +412,15 @@ function render() {
     emptyEl.hidden = hasSelection;
     editorEl.hidden = !hasSelection;
     if (!hasSelection) {
-      hadActiveSelection = false;
+      lastActiveSelectionKey = "";
       return;
     }
 
     // Sem aura ativa, as abas de configuração contínua desaparecem; efeitos especiais seguem independentes.
+    const activeKey = activeSelected.map((item) => item.id).join(",");
     if (!hasActive && currentTab !== "special") setTab("special");
-    else if (hasActive && !hadActiveSelection) setTab("effect");
-    hadActiveSelection = hasActive;
+    else if (hasActive && activeKey !== lastActiveSelectionKey) setTab("effect");
+    lastActiveSelectionKey = activeKey;
     app.querySelectorAll<HTMLButtonElement>(".tab-button").forEach((button) => {
       button.hidden = button.dataset.tab !== "special" && !hasActive;
     });
