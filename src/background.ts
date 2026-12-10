@@ -6,6 +6,9 @@ import {
   showDrawing, tokenCenter, tokenShapeUniforms, USE_SIDEBAR, VERSION, writeSharedSelection
 } from "./shared";
 import type { Area, AuraConfig, Quality } from "./shared";
+import { ENVIRONMENT_KEY, getEnvironment } from "./environment";
+import type { EnvironmentConfig } from "./environment";
+import { environmentShader } from "./environment-shaders";
 import { lightIsOn, readClock } from "./clock";
 import type { ClockState, Schedule } from "./clock";
 import {
@@ -17,6 +20,8 @@ import { specialShader } from "./special-shaders";
 // Marca nos efeitos locais de qual token eles são, e a "assinatura" da última configuração aplicada.
 const TAG = `${EXTENSION_ID}/effect-for`;
 const SIG = `${EXTENSION_ID}/signature`;
+const ENV_TAG = `${EXTENSION_ID}/environment-effect-for`;
+const ENV_SIG = `${EXTENSION_ID}/environment-signature`;
 function assetUrl(file: string) {
   // Caminho absoluto: o Owlbear carrega ícones fora do iframe da extensão.
   return new URL(file, document.baseURI).href;
@@ -238,6 +243,169 @@ async function sync() {
   }
 }
 
+// ---------- Ambientes contínuos ----------
+
+type EnvironmentProps = {
+  width: number;
+  height: number;
+  position: { x: number; y: number };
+  layer: Layer;
+  blendMode: EnvironmentConfig["blendMode"];
+  uniforms: { name: string; value: number | { x: number; y: number; z: number } }[];
+  sksl: string;
+};
+
+function stableSeed(id: string) {
+  let h = 2166136261;
+  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619);
+  return (h >>> 0) % 10000;
+}
+
+async function environmentProps(item: Image | Area, cfg: EnvironmentConfig, dpi: number): Promise<EnvironmentProps> {
+  let minX = 0, minY = 0, maxX = 0, maxY = 0;
+  if (isImage(item)) {
+    const center = tokenCenter(item, dpi);
+    const factor = dpi / item.grid.dpi;
+    const w = item.image.width * factor * Math.abs(item.scale.x);
+    const h = item.image.height * factor * Math.abs(item.scale.y);
+    const rad = item.rotation * Math.PI / 180;
+    const worldW = Math.abs(Math.cos(rad)) * w + Math.abs(Math.sin(rad)) * h;
+    const worldH = Math.abs(Math.sin(rad)) * w + Math.abs(Math.cos(rad)) * h;
+    const width = Math.max(dpi * 2, worldW);
+    const height = Math.max(dpi * 2, worldH);
+    minX = center.x - width / 2;
+    minY = center.y - height / 2;
+    maxX = center.x + width / 2;
+    maxY = center.y + height / 2;
+  } else {
+    let center: { x: number; y: number } | undefined;
+    if (isShape(item) && (item.shapeType === "CIRCLE" || item.shapeType === "HEXAGON")) {
+      try { center = (await OBR.scene.items.getItemBounds([item.id])).center; } catch { /* usa a posição */ }
+    }
+    const points = areaPolygon(item, center);
+    const xs = points.map(p => p.x);
+    const ys = points.map(p => p.y);
+    if (xs.length && ys.length) {
+      minX = Math.min(...xs); maxX = Math.max(...xs);
+      minY = Math.min(...ys); maxY = Math.max(...ys);
+    } else {
+      minX = item.position.x - dpi;
+      maxX = item.position.x + dpi;
+      minY = item.position.y - dpi;
+      maxY = item.position.y + dpi;
+    }
+    const centerX = (minX + maxX) / 2;
+    const centerY = (minY + maxY) / 2;
+    const width = Math.max(dpi * 2, maxX - minX);
+    const height = Math.max(dpi * 2, maxY - minY);
+    minX = centerX - width / 2;
+    maxX = centerX + width / 2;
+    minY = centerY - height / 2;
+    maxY = centerY + height / 2;
+  }
+  const width = Math.max(dpi * 2, maxX - minX);
+  const height = Math.max(dpi * 2, maxY - minY);
+  return {
+    width,
+    height,
+    position: { x: minX, y: minY },
+    layer: (cfg.placement === "above" ? "ATTACHMENT" : "DRAWING") as Layer,
+    blendMode: cfg.blendMode,
+    uniforms: [
+      { name: "envColor", value: hexToRgb(cfg.color) },
+      { name: "intensity", value: cfg.intensity },
+      { name: "speed", value: cfg.speed },
+      { name: "density", value: cfg.density },
+      { name: "scale", value: cfg.scale },
+      { name: "direction", value: cfg.direction },
+      { name: "seed", value: stableSeed(item.id) }
+    ],
+    sksl: environmentShader(cfg.effect)
+  };
+}
+
+function environmentSignature(item: Image | Area, cfg: EnvironmentConfig, dpi: number, quality: Quality, props: EnvironmentProps) {
+  const geometry = [props.width, props.height, isImage(item) ? [item.scale, item.rotation] : [item.scale, item.rotation]];
+  return JSON.stringify([cfg, dpi, quality, geometry]);
+}
+
+function createEnvironmentEffect(item: Image | Area, cfg: EnvironmentConfig, dpi: number, quality: Quality, props: EnvironmentProps) {
+  return buildEffect()
+    .effectType("STANDALONE")
+    .width(props.width)
+    .height(props.height)
+    .position(props.position)
+    .attachedTo(item.id)
+    .layer(props.layer)
+    .blendMode(props.blendMode)
+    .zIndex(auraZIndex())
+    .disableAutoZIndex(true)
+    .locked(true)
+    .disableHit(true)
+    .uniforms(props.uniforms)
+    .sksl(props.sksl)
+    .metadata({ [ENV_TAG]: item.id, [ENV_SIG]: environmentSignature(item, cfg, dpi, quality, props) })
+    .build();
+}
+
+async function syncEnvironments() {
+  const dpi = await OBR.scene.grid.getDpi();
+  const { quality } = getSettings();
+  const items = await OBR.scene.items.getItems();
+  const wanted = new Map<string, { item: Image | Area; cfg: EnvironmentConfig; props: EnvironmentProps; sig: string }>();
+
+  for (const item of items) {
+    if (!isAuraTarget(item) || getAura(item)) continue;
+    const cfg = getEnvironment(item);
+    if (!cfg) continue;
+    const props = await environmentProps(item, cfg, dpi);
+    const sig = environmentSignature(item, cfg, dpi, quality, props);
+    wanted.set(item.id, { item, cfg, props, sig });
+  }
+
+  const locals = await OBR.scene.local.getItems();
+  const existing = new Map<string, Item>();
+  const stale: string[] = [];
+  for (const local of locals) {
+    const itemId = local.metadata[ENV_TAG];
+    if (typeof itemId !== "string") continue;
+    if (wanted.has(itemId) && !existing.has(itemId)) existing.set(itemId, local);
+    else stale.push(local.id);
+  }
+  if (stale.length) await OBR.scene.local.deleteItems(stale);
+
+  const toAdd: Item[] = [];
+  const toUpdate: { effect: Item; props: EnvironmentProps; sig: string }[] = [];
+  for (const [itemId, entry] of wanted) {
+    const effect = existing.get(itemId);
+    if (!effect) toAdd.push(createEnvironmentEffect(entry.item, entry.cfg, dpi, quality, entry.props));
+    else if (effect.metadata[ENV_SIG] !== entry.sig) toUpdate.push({ effect, props: entry.props, sig: entry.sig });
+  }
+  if (toAdd.length) await OBR.scene.local.addItems(toAdd);
+  if (toUpdate.length) {
+    const byId = new Map(toUpdate.map(x => [x.effect.id, x]));
+    await OBR.scene.local.updateItems(toUpdate.map(x => x.effect), drafts => {
+      for (const draft of drafts) {
+        const update = byId.get(draft.id);
+        if (!update) continue;
+        const fx = draft as any;
+        fx.rotation = 0;
+        fx.width = update.props.width;
+        fx.height = update.props.height;
+        fx.scale = { x: 1, y: 1 };
+        fx.position = update.props.position;
+        fx.layer = update.props.layer;
+        fx.blendMode = update.props.blendMode;
+        fx.zIndex = auraZIndex();
+        fx.disableAutoZIndex = true;
+        fx.uniforms = update.props.uniforms;
+        fx.sksl = update.props.sksl;
+        fx.metadata[ENV_SIG] = update.sig;
+      }
+    });
+  }
+}
+
 // Evita duas sincronizações ao mesmo tempo; se chegar mudança no meio, roda de novo no fim.
 let running = false;
 let again = false;
@@ -249,6 +417,7 @@ function queueSync() {
       do {
         again = false;
         try { await sync(); } catch (error) { console.error("Dynamic Auras: falha ao sincronizar", error); }
+        try { await syncEnvironments(); } catch (error) { console.error("Dynamic Auras: falha ao sincronizar ambientes", error); }
       } while (again);
     } finally {
       running = false;
