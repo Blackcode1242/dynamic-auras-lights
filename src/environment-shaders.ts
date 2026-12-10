@@ -1,5 +1,6 @@
 // Shaders contínuos de ambientação. Cada efeito tem movimento e composição próprios.
 import type { EnvironmentId } from "./environment";
+import type { Quality } from "./shared";
 
 const COMMON = `
   uniform vec2 size;
@@ -234,6 +235,17 @@ const EFFECTS: Record<EnvironmentId, string> = {
   }`
 };
 
-export function environmentShader(effect: EnvironmentId): string {
-  return `${COMMON}\n${EFFECTS[effect] ?? EFFECTS.smoke}`;
+export function environmentShader(effect: EnvironmentId, quality: Quality = "high"): string {
+  let body = EFFECTS[effect] ?? EFFECTS.smoke;
+  const particleCounts = quality === "high"
+    ? { rays: 7, leaves: 36, dust: 42, embers: 30 }
+    : quality === "medium"
+      ? { rays: 5, leaves: 24, dust: 28, embers: 20 }
+      : { rays: 3, leaves: 14, dust: 16, embers: 14 };
+  body = body
+    .replace("i < 7", `i < ${particleCounts.rays}`)
+    .replace("i < 36", `i < ${particleCounts.leaves}`)
+    .replace("i < 42", `i < ${particleCounts.dust}`)
+    .replace("i < 30", `i < ${particleCounts.embers}`);
+  return `${COMMON}\n${body}`;
 }
