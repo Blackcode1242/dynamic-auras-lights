@@ -7,7 +7,7 @@ export const EXTENSION_ID = "com.example.dynamic-auras-lights";
 export const AURA_KEY = `${EXTENSION_ID}/aura`;
 export const DRAFT_KEY = `${EXTENSION_ID}/draft`;
 export const EDITOR_ID = `${EXTENSION_ID}/editor`;
-export const VERSION = "1.17.0";
+export const VERSION = "1.18.0";
 // false = só o painel do ícone da barra (manifest). true = também abre o painel lateral (popover) pelo menu.
 // Desligado por padrão: foi depois do painel lateral que a seleção parou de ser identificada.
 export const USE_SIDEBAR = false;
@@ -52,14 +52,12 @@ export const PRESETS = {
   lightning: { label: "Relâmpago",          group: "light", color: "#cfe4ff", intensity: 1.20, speed: 1.2, softness: 0.60, style: "glow",     motion: "lightning" },
   static:    { label: "Luz fixa",           group: "light", color: "#ffe2a1", intensity: 0.85, speed: 0,   softness: 0.60, style: "glow",     motion: "static" },
   // ---- Auras ----
-  pulse:     { label: "Aura Pulsante",      group: "aura",  color: "#8c7bff", intensity: 0.95, speed: 1.5, softness: 0.65, style: "glow",     motion: "pulse" },
+  pulse:     { label: "Pulsante",      group: "aura",  color: "#8c7bff", intensity: 0.95, speed: 1.5, softness: 0.65, style: "glow",     motion: "pulse" },
   heartbeat: { label: "Batimento",          group: "aura",  color: "#ff2a3d", intensity: 1.00, speed: 1.4, softness: 0.75, style: "glow",     motion: "heartbeat" },
   spectral:  { label: "Espectral",          group: "aura",  color: "#71e5b4", intensity: 0.85, speed: 1.1, softness: 0.75, style: "ghost",    motion: "spectral" },
   ring:      { label: "Anel",               group: "aura",  color: "#66a8ff", intensity: 0.95, speed: 0.8, softness: 0.45, style: "ring",     motion: "pulse" },
-  emergency: { label: "Emergência",         group: "aura",  color: "#ff3030", intensity: 1.00, speed: 2.8, softness: 0.40, style: "glow",     motion: "strobe" },
-  beacon:    { label: "Giroflex (feixes)",  group: "aura",  color: "#ff3b3b", intensity: 1.10, speed: 1.5, softness: 0.50, style: "beams",    motion: "static" },
-  sonar:     { label: "Sonar (ondas)",      group: "aura",  color: "#4fe3ff", intensity: 1.00, speed: 1.0, softness: 0.70, style: "ripple",   motion: "static" },
-  shield:    { label: "Escudo (anel)",      group: "aura",  color: "#7ad0ff", intensity: 1.00, speed: 0.8, softness: 0.35, style: "ring",     motion: "pulse" },
+  beacon:    { label: "Feixes",  group: "aura",  color: "#ff3b3b", intensity: 1.10, speed: 1.5, softness: 0.50, style: "beams",    motion: "static" },
+  sonar:     { label: "Sonar",      group: "aura",  color: "#4fe3ff", intensity: 1.00, speed: 1.0, softness: 0.70, style: "ripple",   motion: "static" },
   electric:  { label: "Elétrica",           group: "aura",  color: "#9ad7ff", intensity: 1.10, speed: 1.5, softness: 0.50, style: "electric", motion: "electric" },
   sparkle:   { label: "Cintilante",         group: "aura",  color: "#ffe9a8", intensity: 1.00, speed: 1.0, softness: 0.70, style: "sparkle",  motion: "static" },
   // ---- Condições (raio pequeno, pensado para ficar em volta do token) ----
@@ -85,7 +83,9 @@ const PRESET_ALIASES: Record<string, Preset> = {
   cursed: "spectral",
   invisible: "spectral",
   paralyzed: "ring",
-  concentrating: "ring"
+  concentrating: "ring",
+  emergency: "beacon",
+  shield: "ring"
 };
 
 export const DIRECTIONS: { id: Direction; label: string; arrow: string; degrees: number }[] = [

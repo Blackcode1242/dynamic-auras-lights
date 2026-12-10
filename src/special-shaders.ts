@@ -148,25 +148,6 @@ const EFFECTS: Record<SpecialId, string> = {
     return vec4(mix(fxColor, vec3(1.0), clamp(core * 0.9, 0.0, 1.0)), a);
   }`,
 
-  // Dissipação: a região se desfaz por ruído e solta partículas que sobem.
-  dissipation: `
-  vec4 fx(vec2 p, float rn, float m, float sdf, float pdist, float gw, float extent, float t, float sp, float prog) {
-    float n = fbm(p * 2.6 + seed);
-    float th = prog * 1.1;
-    float solid = smoothstep(th - 0.05, th + 0.05, n);
-    float xe = (n - th) / 0.05;
-    float edge = exp(-xe * xe);
-    vec2 g = p * 9.0 + vec2(0.0, prog * 4.0);
-    vec2 cell = floor(g);
-    vec2 fr = fract(g) - 0.5;
-    float h = hash2(cell + seed);
-    vec2 jit = vec2(hash2(cell + 5.0), hash2(cell + 9.0)) - 0.5;
-    float dd = length(fr - jit * 0.5);
-    float dotv = (1.0 - smoothstep(0.0, 0.16, dd)) * step(0.5, h) * (1.0 - prog) * step(n, th + 0.15);
-    float a = m * (solid * (0.10 + 0.38 * n) * (1.0 - prog * 0.6) + edge * 0.8 * (1.0 - prog) + dotv);
-    return vec4(mix(fxColor, vec3(1.0), clamp(edge * 0.6 + dotv * 0.5, 0.0, 1.0)), a);
-  }`,
-
   // Corrupção: manchas e veias que se espalham a partir do centro e pulsam.
   corruption: `
   vec4 fx(vec2 p, float rn, float m, float sdf, float pdist, float gw, float extent, float t, float sp, float prog) {
@@ -244,22 +225,6 @@ const EFFECTS: Record<SpecialId, string> = {
     float pulse = 0.75 + 0.25 * sin(t * sp * 2.0 - an * 12.566);
     float a = drawn * (band1 + band2 * 0.7 + glyphs * 0.8) * pulse;
     return vec4(mix(fxColor, vec3(1.0), clamp(band1 * 0.35, 0.0, 1.0)), a);
-  }`,
-
-  // Eco: três ondas que se repetem, com tremor, e vão enfraquecendo.
-  echo: `
-  vec4 fx(vec2 p, float rn, float m, float sdf, float pdist, float gw, float extent, float t, float sp, float prog) {
-    float ang = atan(p.y, p.x);
-    float sum = 0.0;
-    for (int k = 0; k < 3; k++) {
-      float fk = float(k);
-      float Rk = prog * 2.4 - fk * 0.55;
-      float rw = rn + 0.012 * sin(ang * 11.0 + t * sp * 7.0 + fk) + 0.010 * sin(ang * 5.0 - t * sp * 5.0 + fk * 2.0);
-      float x = (rw - Rk) / (0.07 + 0.05 * fk);
-      sum += exp(-x * x) * clamp(1.0 - Rk / 1.35, 0.0, 1.0) * step(0.0, Rk) * (1.0 - 0.25 * fk);
-    }
-    float a = m * sum;
-    return vec4(mix(fxColor, vec3(1.0), clamp(sum * 0.4, 0.0, 1.0)), a);
   }`,
 
   // Distorção: faixas claras e escuras onduladas, como o ar tremendo.

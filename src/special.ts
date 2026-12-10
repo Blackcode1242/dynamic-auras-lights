@@ -13,8 +13,9 @@ export const MAX_RUNS = 24;
 
 export type SpecialId =
   | "reveal" | "impact" | "manifest"
-  | "rupture" | "discharge" | "dissipation" | "corruption" | "crystal" | "residual"
-  | "eclipse" | "seal" | "echo" | "distortion" | "vigil";
+  | "rupture" | "discharge" | "corruption" | "crystal" | "residual"
+  | "eclipse" | "seal" | "distortion" | "vigil";
+export type SelectableSpecialId = Exclude<SpecialId, "residual">;
 
 export type SpecialDef = {
   label: string;
@@ -32,22 +33,22 @@ export const SPECIALS: Record<SpecialId, SpecialDef> = {
   manifest:    { label: "Manifestação",  group: "event",      hint: "Um portal ou fenômeno que se abre e permanece.",                color: "#8c7bff", duration: 3,   persist: true,  hold: 2 },
   rupture:     { label: "Ruptura",       group: "phenomenon", hint: "Rachaduras luminosas se espalhando.",                           color: "#ff4d6d", duration: 3,   persist: false, hold: 4 },
   discharge:   { label: "Descarga",      group: "phenomenon", hint: "Raios percorrendo o contorno do desenho ou a borda do token.",  color: "#9ad7ff", duration: 1.5, persist: false, hold: 1.5 },
-  dissipation: { label: "Dissipação",    group: "phenomenon", hint: "Desfaz-se em partículas luminosas.",                            color: "#ffe9a8", duration: 3,   persist: false, hold: 0.4 },
   corruption:  { label: "Corrupção",     group: "phenomenon", hint: "Veias e manchas de energia que contaminam a região.",           color: "#a23bff", duration: 5,   persist: true,  hold: 2 },
   crystal:     { label: "Cristalização", group: "phenomenon", hint: "Facetas de cristal energético se formando.",                    color: "#9fe3ff", duration: 4,   persist: true,  hold: 2 },
   residual:    { label: "Rastro residual", group: "phenomenon", hint: "Vestígios de energia que se apagam devagar.",                 color: "#c0b0ff", duration: 4,   persist: false, hold: 0 },
   eclipse:     { label: "Eclipse",       group: "phenomenon", hint: "Disco escuro com coroa de luz na borda.",                       color: "#ffcf7a", duration: 3,   persist: true,  hold: 2 },
   seal:        { label: "Selo",          group: "phenomenon", hint: "Anéis de runas que se desenham ao redor.",                      color: "#ffd84a", duration: 3,   persist: true,  hold: 2 },
-  echo:        { label: "Eco",           group: "phenomenon", hint: "Ondas que se repetem e tremem.",                                color: "#4fe3ff", duration: 3,   persist: false, hold: 0.3 },
   distortion:  { label: "Distorção",     group: "phenomenon", hint: "Ondulações que deformam o ar.",                                 color: "#ffffff", duration: 2,   persist: true,  hold: 2 },
   vigil:       { label: "Vigília",       group: "phenomenon", hint: "Olhos de luz que surgem e se movem.",                           color: "#ff3b3b", duration: 3,   persist: true,  hold: 2 }
 };
 
-export const SPECIAL_IDS = Object.keys(SPECIALS) as SpecialId[];
+export const SPECIAL_IDS = (Object.keys(SPECIALS) as SpecialId[]).filter(
+  (id): id is SelectableSpecialId => id !== "residual"
+);
 
 // ---- Configuração escolhida no painel ----
 export type SpecialConfig = {
-  effect: SpecialId;
+  effect: SelectableSpecialId;
   color: string;
   intensity: number;     // 0.2 a 1.6
   speed: number;         // velocidade dos movimentos em repetição
@@ -86,7 +87,9 @@ function clampNum(v: unknown, fallback: number, min: number, max: number) {
 
 export function normalizeSpecial(raw: unknown): SpecialConfig {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
-  const effect: SpecialId = typeof r.effect === "string" && r.effect in SPECIALS ? (r.effect as SpecialId) : DEFAULT_SPECIAL.effect;
+  const effect: SelectableSpecialId = typeof r.effect === "string" && SPECIAL_IDS.includes(r.effect as SelectableSpecialId)
+    ? (r.effect as SelectableSpecialId)
+    : DEFAULT_SPECIAL.effect;
   const def = SPECIALS[effect];
   return {
     effect,

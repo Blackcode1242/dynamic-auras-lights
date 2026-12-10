@@ -11,7 +11,7 @@ import {
   MAX_RUNS, SPECIALS, SPECIAL_IDS, SPECIAL_RUNS_KEY, loadSpecialDraft, makeRun, normalizeSpecial, pruneRuns,
   readRuns, saveSpecialDraft, snapshotGeometry
 } from "./special";
-import type { SpecialConfig, SpecialId } from "./special";
+import type { SelectableSpecialId, SpecialConfig } from "./special";
 import {
   ENVIRONMENT_KEY, ENVIRONMENT_IDS, ENVIRONMENTS, getEnvironment, loadEnvironmentDraft,
   normalizeEnvironment, saveEnvironmentDraft
@@ -68,17 +68,16 @@ function environmentOptions() {
 
 const PRESET_EMOJIS: Record<Preset, string> = {
   torch: "🔥", candle: "🕯️", faulty: "💡", neon: "🟣", lightning: "⚡", static: "💡",
-  pulse: "🟣", heartbeat: "❤️", spectral: "👻", ring: "⭕", emergency: "🚨", beacon: "🚨",
-  sonar: "📡", shield: "🛡️", electric: "⚡", sparkle: "✨",
+  pulse: "🟣", heartbeat: "❤️", spectral: "👻", ring: "⭕", beacon: "🚨",
+  sonar: "📡", electric: "⚡", sparkle: "✨",
   poison: "☠️", burning: "🔥", frozen: "❄️", blessed: "✨", frightened: "👁️", stunned: "💫"
 };
 const ENVIRONMENT_EMOJIS: Record<EnvironmentId, string> = {
   smoke: "🌫️", "light-rays": "🌤️", leaves: "🍃", dust: "🌪️", embers: "🔥"
 };
-const SPECIAL_EMOJIS: Record<SpecialId, string> = {
+const SPECIAL_EMOJIS: Record<SelectableSpecialId, string> = {
   reveal: "👁️", impact: "💥", manifest: "🌀", rupture: "💢", discharge: "⚡",
-  dissipation: "🌫️", corruption: "☣️", crystal: "💎", residual: "✨", eclipse: "🌑",
-  seal: "🔮", echo: "〰️", distortion: "🫧", vigil: "👁️"
+  corruption: "☣️", crystal: "💎", eclipse: "🌑", seal: "🔮", distortion: "🫧", vigil: "👁️"
 };
 
 function presetGalleryMarkup() {

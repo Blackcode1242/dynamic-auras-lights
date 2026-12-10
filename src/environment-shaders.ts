@@ -43,12 +43,13 @@ const COMMON = `
     }
     return v;
   }
-  // O efeito continua em uma área ligeiramente maior que o alvo. Esta máscara
-  // quebra a leitura de retângulo e dissipa o alfa com uma borda irregular e macia.
+  // Máscara circular com borda irregular: o fade acontece ao redor de toda a área,
+  // sem revelar os cantos da textura nem criar um limite quadrado.
   float regionFade(vec2 uv) {
-    vec2 edgePx = min(uv, vec2(1.0) - uv) * size;
-    float edgeDistance = min(edgePx.x, edgePx.y);
-    float feather = max(18.0, envFeather);
+    vec2 radialPx = (uv - vec2(0.5)) * size;
+    float radius = min(size.x, size.y) * 0.5;
+    float edgeDistance = radius - length(radialPx);
+    float feather = max(24.0, envFeather);
     float breakup = 0.86 + 0.28 * fbm(uv * vec2(5.3, 4.7) + vec2(seed * 0.013, 7.1));
     return smoothstep(0.0, feather, edgeDistance * breakup);
   }
@@ -157,13 +158,13 @@ const EFFECTS: Record<EnvironmentId, string> = {
         + cos(phase * 9.0 + h3 * 6.283) * 0.38 + (h1 - 0.5) * 0.65;
       float cs = cos(spin), sn = sin(spin);
       vec2 q = vec2(d.x * cs - d.y * sn, d.x * sn + d.y * cs);
-      q *= vec2(1.0 / (0.022 * envScale), 1.0 / (0.009 * envScale));
+      q *= vec2(1.0 / (0.022 * envScale), 1.0 / (0.0108 * envScale));
       // Lâmina lanceolada, estreita no centro e afilada nas duas pontas.
       float along = abs(q.x);
       float taper = sqrt(max(0.0, 1.0 - along * along));
       float edgeRipple = sin(q.x * 30.0 + h1 * 6.283) * 0.026
         + sin(q.x * 51.0 + h2 * 6.283) * 0.012;
-      float halfWidth = taper * (0.31 + h3 * 0.09) + (1.0 - along) * 0.055 + edgeRipple;
+      float halfWidth = taper * (0.33 + h3 * 0.09) + (1.0 - along) * 0.055 + edgeRipple;
       float silhouette = (1.0 - smoothstep(halfWidth - 0.035, halfWidth + 0.035, abs(q.y)))
         * (1.0 - smoothstep(0.88, 1.0, along));
       float leaf = silhouette * (1.0 - smoothstep(0.91, 1.0, along));
@@ -229,13 +230,17 @@ const EFFECTS: Record<EnvironmentId, string> = {
       float h2 = hash(fi * 11.73 + seed + 6.0);
       float h3 = hash(fi * 17.91 + seed + 13.0);
       float active = step(fi + 0.5, particleCount * EMBER_PARTICLE_MAX);
-      float rate = 0.018 + h1 * 0.018;
+      float rate = 0.085 + h1 * 0.095;
+      float age = fract(t * rate + h2);
+      float lifeEnd = 0.48 + h3 * 0.48;
+      float travelDistance = 0.20 + h2 * 0.42;
       float sway = sin(t * (0.16 + h2 * 0.24) + fi * 3.1) * (0.008 + h3 * 0.016);
-      vec2 pos = fract(vec2(h1, h2) + riseDir * (t * rate) + sideDir * sway);
+      vec2 pos = fract(vec2(h1, h2) + riseDir * (age * travelDistance) + sideDir * sway * age);
+      float lifeFade = 1.0 - smoothstep(lifeEnd - 0.14, lifeEnd, age);
       vec2 d = uv - pos;
       d -= floor(d + 0.5);
-      float sizeJitter = 0.52 + pow(h1, 1.55) * 1.55;
-      float r = (0.0030 + h2 * 0.0065) * envScale * sizeJitter;
+      float sizeJitter = 0.58 + pow(h1, 1.35) * 1.70;
+      float r = (0.0040 + h2 * 0.0080) * envScale * sizeJitter;
       vec2 axis = normalize(trailDir + sideDir * ((h3 - 0.5) * 0.72));
       vec2 acrossAxis = vec2(-axis.y, axis.x);
       float along = dot(d, axis) / max(r * (1.8 + h3 * 1.5), 0.0001);
@@ -257,8 +262,8 @@ const EFFECTS: Record<EnvironmentId, string> = {
         * step(0.02, along) * (1.0 - 0.35 * abs(sin(along * 21.0 + h2 * 8.0)));
       float halo = exp(-dot(d, d) / max(r * r * 28.0, 0.00001)) * 0.18;
       float flicker = 0.62 + 0.38 * sin(t * (3.0 + h1 * 4.0) + fi * 8.1);
-      float particle = clamp((core * 1.15 + trail * 0.82 + halo) * flicker, 0.0, 1.0) * active;
-      vec3 hot = mix(envColor * (0.72 + 0.42 * h2), vec3(1.0, 0.76 + h3 * 0.12, 0.34), core * 0.86);
+      float particle = clamp((core * 1.25 + trail * 0.95 + halo * 1.20) * flicker, 0.0, 1.0) * active * lifeFade;
+      vec3 hot = mix(envColor * (0.88 + 0.52 * h2), vec3(1.0, 0.84 + h3 * 0.12, 0.42), core * 0.92);
       rgbSum += hot * particle;
       alphaSum += particle;
       rgbWeight += particle;
@@ -270,12 +275,16 @@ const EFFECTS: Record<EnvironmentId, string> = {
       float h2 = hash(fj * 8.9 + seed + 53.0);
       float h3 = hash(fj * 6.3 + seed + 71.0);
       float active = step(fj + 0.5, particleCount * SPARK_PARTICLE_MAX);
-      float rate = 0.026 + h1 * 0.035;
-      vec2 pos = fract(vec2(h1, h2) + riseDir * (t * rate)
-        + sideDir * sin(t * (0.5 + h2) + fj * 4.0) * 0.022);
+      float rate = 0.18 + h1 * 0.18;
+      float age = fract(t * rate + h2);
+      float lifeEnd = 0.38 + h3 * 0.58;
+      float travelDistance = 0.12 + h2 * 0.48;
+      vec2 pos = fract(vec2(h1, h2) + riseDir * (age * travelDistance)
+        + sideDir * sin(t * (0.5 + h2) + fj * 4.0) * 0.022 * age);
+      float lifeFade = 1.0 - smoothstep(lifeEnd - 0.12, lifeEnd, age);
       vec2 d = uv - pos;
       d -= floor(d + 0.5);
-      float r = (0.0012 + pow(h1, 1.8) * 0.0028) * envScale;
+      float r = (0.0016 + pow(h1, 1.7) * 0.0034) * envScale;
       float angle = (h3 - 0.5) * 1.35;
       vec2 sparkAxis = normalize(trailDir + sideDir * angle);
       vec2 sparkSide = vec2(-sparkAxis.y, sparkAxis.x);
@@ -285,13 +294,13 @@ const EFFECTS: Record<EnvironmentId, string> = {
       float sparkBody = (1.0 - smoothstep(width - 0.08, width + 0.08, abs(across)))
         * (1.0 - smoothstep(0.78, 1.0, abs(along)));
       float spark = max(sparkBody, exp(-dot(d, d) / max(r * r * 2.6, 0.00001)) * 0.52);
-      spark *= (0.45 + 0.55 * sin(t * (5.0 + h2 * 5.0) + fj * 11.0)) * active;
-      rgbSum += vec3(1.0, 0.70 + h3 * 0.16, 0.30) * spark * 0.74;
-      alphaSum += spark * 0.74;
-      rgbWeight += spark * 0.74;
+      spark *= (0.48 + 0.52 * sin(t * (5.0 + h2 * 5.0) + fj * 11.0)) * active * lifeFade;
+      rgbSum += vec3(1.0, 0.76 + h3 * 0.16, 0.34) * spark * 0.88;
+      alphaSum += spark * 0.88;
+      rgbWeight += spark * 0.88;
     }
     float region = regionFade(uv);
-    float aOut = clamp(alphaSum * intensity * 0.19, 0.0, 0.95) * region;
+    float aOut = clamp(alphaSum * intensity * 0.25, 0.0, 0.98) * region;
     vec3 c = rgbSum / max(rgbWeight + 0.0001, 0.0001);
     return half4(c * aOut, aOut);
   }`,

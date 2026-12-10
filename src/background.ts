@@ -22,7 +22,7 @@ const TAG = `${EXTENSION_ID}/effect-for`;
 const SIG = `${EXTENSION_ID}/signature`;
 const ENV_TAG = `${EXTENSION_ID}/environment-effect-for`;
 const ENV_SIG = `${EXTENSION_ID}/environment-signature`;
-const ENV_SHADER_REV = 6;
+const ENV_SHADER_REV = 7;
 function assetUrl(file: string) {
   // Caminho absoluto: o Owlbear carrega ícones fora do iframe da extensão.
   return new URL(file, document.baseURI).href;
@@ -304,15 +304,15 @@ async function environmentProps(item: Image | Area, cfg: EnvironmentConfig, dpi:
     minY = centerY - height / 2;
     maxY = centerY + height / 2;
   }
-  // O shader ganha uma área de respiro além do alvo: a textura não termina
-  // exatamente na borda do token/desenho, e pode se dissipar sem formar um recorte.
-  const bleed = dpi * 0.58;
-  minX -= bleed;
-  minY -= bleed;
-  maxX += bleed;
-  maxY += bleed;
-  const width = Math.max(dpi * 2, maxX - minX);
-  const height = Math.max(dpi * 2, maxY - minY);
+  // Uma caixa quadrada permite que o shader desenhe uma região realmente circular.
+  // A margem extra cria espaço para o movimento antes do fade, sem nascer na borda.
+  const centerX = (minX + maxX) / 2;
+  const centerY = (minY + maxY) / 2;
+  const diameter = Math.max(dpi * 2, maxX - minX, maxY - minY) + dpi * 2.7;
+  const width = diameter;
+  const height = diameter;
+  minX = centerX - diameter / 2;
+  minY = centerY - diameter / 2;
   return {
     width,
     height,
@@ -326,7 +326,7 @@ async function environmentProps(item: Image | Area, cfg: EnvironmentConfig, dpi:
       { name: "density", value: cfg.density },
       { name: "particleCount", value: cfg.quantity / (cfg.effect === "leaves" ? 44 : cfg.effect === "dust" ? 50 : 48) },
       { name: "envScale", value: cfg.scale },
-      { name: "envFeather", value: dpi * 0.82 },
+      { name: "envFeather", value: dpi * 1.15 },
       { name: "envDirection", value: {
         x: Math.cos(cfg.direction * Math.PI / 180),
         y: Math.sin(cfg.direction * Math.PI / 180)
