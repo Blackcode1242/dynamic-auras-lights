@@ -261,7 +261,7 @@ function stableSeed(id: string) {
   return (h >>> 0) % 10000;
 }
 
-async function environmentProps(item: Image | Area, cfg: EnvironmentConfig, dpi: number): Promise<EnvironmentProps> {
+async function environmentProps(item: Image | Area, cfg: EnvironmentConfig, dpi: number, quality: Quality): Promise<EnvironmentProps> {
   let minX = 0, minY = 0, maxX = 0, maxY = 0;
   if (isImage(item)) {
     const center = tokenCenter(item, dpi);
@@ -320,7 +320,7 @@ async function environmentProps(item: Image | Area, cfg: EnvironmentConfig, dpi:
       { name: "direction", value: cfg.direction },
       { name: "seed", value: stableSeed(item.id) }
     ],
-    sksl: environmentShader(cfg.effect)
+    sksl: environmentShader(cfg.effect, quality)
   };
 }
 
@@ -358,7 +358,7 @@ async function syncEnvironments() {
     if (!isAuraTarget(item) || getAura(item)) continue;
     const cfg = getEnvironment(item);
     if (!cfg) continue;
-    const props = await environmentProps(item, cfg, dpi);
+    const props = await environmentProps(item, cfg, dpi, quality);
     const sig = environmentSignature(item, cfg, dpi, quality, props);
     wanted.set(item.id, { item, cfg, props, sig });
   }
