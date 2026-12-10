@@ -777,3 +777,11 @@ select:disabled,input:disabled,button:disabled { cursor:not-allowed; opacity:.44
   .special-settings-grid,.special-options-grid { grid-template-columns:1fr; }
   .appearance-controls { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
+
+/* Ajustes adaptativos para painéis sem um dos controles */
+.appearance-controls.without-radius { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.special-options-grid.without-reveal { grid-template-columns:repeat(2,minmax(0,1fr)); }
+@media (max-width:560px) {
+  .appearance-controls.without-radius { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .special-options-grid.without-reveal { grid-template-columns:1fr; }
+}

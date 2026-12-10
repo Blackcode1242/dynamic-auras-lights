@@ -390,6 +390,8 @@ function render() {
   const radiusLabel = $<HTMLElement>("#radiusLabel");
   const hideRow = $<HTMLElement>("#hideRow");
   const sharedRadiusField = $<HTMLElement>("#sharedRadiusField");
+  const appearanceControlsEl = $<HTMLElement>(".appearance-controls");
+  const specialOptionsGrid = $<HTMLElement>(".special-options-grid");
   const hideEl = $<HTMLInputElement>("#hide");
   const pickEl = $<HTMLSelectElement>("#pick");
   const diagEl = $<HTMLElement>("#diagText");
@@ -460,6 +462,7 @@ function render() {
     sharedBlendEl.value = config.blendMode;
     sharedPlacementEl.value = config.placement;
     sharedRadiusField.hidden = currentTab === "environment";
+    appearanceControlsEl.classList.toggle("without-radius", currentTab === "environment");
     radiusEl.value = String(currentTab === "special" ? spDraft.radius : draft.radius);
     const areas = selected.filter(isArea);
     hideRow.hidden = areas.length === 0;
@@ -900,6 +903,8 @@ function render() {
     spPersist.checked = cfg.persist;
     spTrail.checked = cfg.trail;
     spReveal.checked = cfg.revealToken;
+    spRevealRow.hidden = !selected.some((item) => isImage(item));
+    specialOptionsGrid.classList.toggle("without-reveal", spRevealRow.hidden);
     updateSpecialOutputs();
   }
 
