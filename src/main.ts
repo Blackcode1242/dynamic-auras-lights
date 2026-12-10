@@ -854,7 +854,7 @@ function render() {
       speed: def.speed,
       density: def.density,
       quantity: def.quantity,
-      scale:
+      scale: def.scale,
       direction: def.direction,
       blendMode: def.blendMode,
       placement: def.placement
