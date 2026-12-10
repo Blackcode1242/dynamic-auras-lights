@@ -507,7 +507,7 @@ async function initialAuraConfig(): Promise<AuraConfig> {
   }
 
   // Não usa loadDraft(): a ativação sempre começa limpa, sem herdar a iluminação anterior.
-  return normalizeConfig({ preset: "static", radius, shape: "circle" });
+  return normalizeConfig({ preset: "static", radius, shape: "circle", blendMode: "SOFT_LIGHT", placement: "above" });
 }
 
 function setupContextMenu() {

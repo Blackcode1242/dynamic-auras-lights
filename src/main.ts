@@ -65,6 +65,52 @@ function environmentOptions() {
   ).join("");
 }
 
+function presetGalleryMarkup() {
+  return (Object.keys(GROUP_LABELS) as Group[]).map((group) => {
+    const cards = (Object.entries(PRESETS) as [Preset, (typeof PRESETS)[Preset]][])
+      .filter(([, preset]) => preset.group === group)
+      .map(([id, preset]) => `
+        <button type="button" class="gallery-card" data-preset="${id}" aria-pressed="false">
+          <span class="gallery-preview preview-style-${preset.style} preview-motion-${preset.motion}" style="--fx-color:${preset.color}" aria-hidden="true"><i></i><b></b><em></em></span>
+          <span class="gallery-name">${preset.label}</span>
+        </button>`).join("");
+    return `<section class="gallery-group"><h3>${GROUP_LABELS[group]}</h3><div class="gallery-grid">${cards}</div></section>`;
+  }).join("");
+}
+
+function environmentGalleryMarkup() {
+  return ENVIRONMENT_IDS.map((id) => {
+    const effect = ENVIRONMENTS[id];
+    return `
+      <button type="button" class="gallery-card" data-environment="${id}" aria-pressed="false">
+        <span class="gallery-preview preview-env-${id}" style="--fx-color:${effect.color}" aria-hidden="true"><i></i><b></b><em></em></span>
+        <span class="gallery-name">${effect.label}</span>
+      </button>`;
+  }).join("");
+}
+
+function specialGalleryMarkup() {
+  return ([["event", "Acontecimentos"], ["phenomenon", "Fenômenos"]] as const).map(([group, label]) => {
+    const cards = SPECIAL_IDS.filter((id) => SPECIALS[id].group === group).map((id) => {
+      const effect = SPECIALS[id];
+      return `
+        <button type="button" class="gallery-card" data-special="${id}" aria-pressed="false">
+          <span class="gallery-preview preview-special-${id}" style="--fx-color:${effect.color}" aria-hidden="true"><i></i><b></b><em></em></span>
+          <span class="gallery-name">${effect.label}</span>
+        </button>`;
+    }).join("");
+    return `<section class="gallery-group"><h3>${label}</h3><div class="gallery-grid">${cards}</div></section>`;
+  }).join("");
+}
+
+function markGallerySelection(root: HTMLElement, attribute: string, selected: string) {
+  root.querySelectorAll<HTMLButtonElement>(`button[${attribute}]`).forEach((button) => {
+    const active = button.getAttribute(attribute) === selected;
+    button.classList.toggle("is-active", active);
+    button.setAttribute("aria-pressed", String(active));
+  });
+}
+
 function render() {
   const app = document.querySelector<HTMLDivElement>("#app")!;
   app.innerHTML = `
@@ -74,7 +120,6 @@ function render() {
           <div class="brand-mark" aria-hidden="true">✦</div>
           <div class="brand-copy">
             <h1>Dynamic <span>Auras & Lights</span></h1>
-            <p>Iluminação e atmosfera para sua mesa</p>
           </div>
         </div>
         <button id="close" class="icon-btn" title="Fechar painel" aria-label="Fechar painel">✕</button>
@@ -85,7 +130,7 @@ function render() {
         <div class="empty-copy">
           <p class="eyebrow">CENTRAL DE EFEITOS</p>
           <h2 class="empty-title">Selecione algo no mapa</h2>
-          <p class="hint">Escolha um token ou desenho para configurar uma aura, criar uma região de ambiente ou disparar um efeito especial.</p>
+          <p class="hint">Selecione um token ou desenho no mapa.</p>
         </div>
         <div class="empty-picker">
           <label for="pick">OU ESCOLHA UM EFEITO ATIVO</label>
@@ -99,11 +144,9 @@ function render() {
           <div class="selection-copy">
             <span class="eyebrow">OBJETO EM FOCO</span>
             <div class="sel" id="selInfo"></div>
-            <span class="selection-caption">Configuração sincronizada com a cena</span>
           </div>
           <span class="selection-indicator" aria-hidden="true"></span>
         </div>
-        <p id="inactiveHint" class="helper-banner" hidden>Este item não possui aura ativa. Use Ambiente para configurar elementos contínuos do cenário ou Especiais para disparos pontuais. Para criar uma aura, use o menu de contexto do token ou desenho.</p>
 
         <nav class="editor-tabs" aria-label="Categorias de configuração">
           <button type="button" class="tab-button is-active" data-tab="effect" data-icon="✧">Efeitos</button>
@@ -112,20 +155,35 @@ function render() {
           <button type="button" class="tab-button" data-tab="special" data-icon="✦">Especiais</button>
         </nav>
 
+        <section class="appearance-panel" aria-label="Aparência">
+          <div class="appearance-heading">Aparência</div>
+          <div class="appearance-controls">
+            <div><label for="sharedColor">Cor</label><input id="sharedColor" type="color" /></div>
+            <div><label for="sharedBlend">Mistura</label><select id="sharedBlend">${BLEND_MODES.map((m) => `<option value="${m.value}">${m.label}</option>`).join("")}</select></div>
+            <div><label for="sharedPlacement">Posição</label><select id="sharedPlacement"><option value="below">Abaixo</option><option value="above">Acima</option></select></div>
+          </div>
+          <label class="switch drawing-visibility" id="hideRow" hidden>
+            <input id="hide" type="checkbox" />
+            <span class="track"></span>
+            <span class="switch-text">Ocultar desenho</span>
+          </label>
+        </section>
+
         <div class="config-layout">
-          <section class="config-section" data-tab-panel="effect">
-            <div class="section-heading"><h2>Identidade da aura</h2><p>Escolha um preset e refine cor e alcance.</p></div>
-            <div class="section-content">
-              <div><label for="preset">Efeito / Preset</label><select id="preset">${presetOptions()}</select></div>
-              <div class="row">
-                <div class="grow"><label for="color">Cor principal</label><input id="color" type="color" /></div>
-                <div class="grow"><label for="radius" id="radiusLabel">Raio</label><input id="radius" type="number" min="0.5" max="20" step="0.5" /></div>
+          <section class="config-section gallery-section" data-tab-panel="effect">
+            <div class="section-heading"><h2>Luzes e auras</h2></div>
+            <div class="section-content gallery-content">
+              <select id="preset" hidden>${presetOptions()}</select>
+              <div id="presetGallery" class="effects-gallery">${presetGalleryMarkup()}</div>
+              <div class="gallery-parameters">
+                <label for="radius" id="radiusLabel">Raio</label>
+                <input id="radius" type="number" min="0.5" max="20" step="0.5" />
               </div>
             </div>
           </section>
 
           <section class="config-section" data-tab-panel="effect">
-            <div class="section-heading"><h2>Gradiente e cor</h2><p>Construa transições de cor para dar profundidade à iluminação.</p></div>
+            <div class="section-heading"><h2>Gradiente</h2></div>
             <div class="section-content">
               <div class="row align-center">
                 <div class="grow"><label class="switch"><input id="gradientEnabled" type="checkbox" /><span class="track"></span><span class="switch-text">Ativar gradiente</span></label></div>
@@ -141,11 +199,10 @@ function render() {
           </section>
 
           <section class="config-section" data-tab-panel="advanced">
-            <div class="section-heading"><h2>Geometria e direção</h2><p>Defina o formato, a posição e a orientação da luz.</p></div>
+            <div class="section-heading"><h2>Geometria e direção</h2></div>
             <div class="section-content">
               <div class="row">
                 <div class="grow" id="shapeField"><label for="shape">Formato</label><select id="shape"><option value="circle">Círculo</option><option value="square" id="shapeSquare">Quadrado</option><option value="cone">Cone</option><option value="line">Linha</option></select></div>
-                <div class="grow"><label for="placement">Posição</label><select id="placement"><option value="below">Abaixo</option><option value="above">Acima</option></select></div>
               </div>
               <div id="coneRow"><label for="angle">Abertura do cone <output id="angleValue"></output></label><input id="angle" type="range" min="10" max="170" step="1" /></div>
               <div id="lineRow"><label for="width">Largura da linha</label><input id="width" type="number" min="0.1" max="10" step="0.1" /></div>
@@ -157,9 +214,8 @@ function render() {
           </section>
 
           <section class="config-section" data-tab-panel="advanced">
-            <div class="section-heading"><h2>Acabamento visual</h2><p>Ajuste mistura, suavidade, intensidade e ritmo.</p></div>
+            <div class="section-heading"><h2>Movimento</h2></div>
             <div class="section-content">
-              <div><label for="blend">Modo de mistura</label><select id="blend">${BLEND_MODES.map((m) => `<option value="${m.value}">${m.label}</option>`).join("")}</select></div>
               <div><label for="softness">Suavidade <output id="softnessValue"></output></label><input id="softness" type="range" min="0" max="1" step="0.01" /></div>
               <div><label for="intensity">Intensidade <output id="intensityValue"></output></label><input id="intensity" type="range" min="0.1" max="1.5" step="0.01" /></div>
               <div><label for="speed">Velocidade <output id="speedValue"></output></label><input id="speed" type="range" min="0" max="8" step="0.1" /></div>
@@ -167,49 +223,12 @@ function render() {
           </section>
 
           <section class="config-section environment-section" data-tab-panel="environment">
-            <div class="section-heading env-heading">
-              <div class="env-heading-mark" aria-hidden="true">✦</div>
-              <div>
-                <h2>Ambiente</h2>
-                <p>Fenômenos contínuos para integrar movimento e atmosfera ao cenário.</p>
-              </div>
-            </div>
+            <div class="section-heading"><h2>Ambiente</h2></div>
             <div class="section-content env-content">
-              <div class="env-selection-card">
-                <span class="env-selection-icon" aria-hidden="true">◉</span>
-                <div>
-                  <strong>Região selecionada</strong>
-                  <p id="envSelectionHint">O efeito acompanha o token ou desenho selecionado. Desenhos maiores criam áreas ambientais mais amplas.</p>
-                </div>
-              </div>
-              <p class="env-exclusivity-note">Aura e Ambiente são exclusivos na mesma peça. Ao ativar uma aura, o ambiente fica pausado e retorna quando ela for desligada.</p>
-
-              <div class="env-field env-effect-field">
-                <label for="envEffect">Fenômeno</label>
-                <select id="envEffect">${environmentOptions()}</select>
-                <p id="envDescription" class="hint small"></p>
-              </div>
-
-              <div class="env-appearance-grid">
-                <div class="env-field">
-                  <label for="envColor">Cor personalizada</label>
-                  <input id="envColor" type="color" />
-                </div>
-                <div class="env-field">
-                  <label for="envBlend">Composição</label>
-                  <select id="envBlend">${BLEND_MODES.map((m) => `<option value="${m.value}">${m.label}</option>`).join("")}</select>
-                </div>
-                <div class="env-field env-layer-field">
-                  <label for="envPlacement">Camada no mapa</label>
-                  <select id="envPlacement"><option value="below">Abaixo dos tokens</option><option value="above">Acima dos tokens</option></select>
-                </div>
-              </div>
-
+              <select id="envEffect" hidden>${environmentOptions()}</select>
+              <div id="envGallery" class="effects-gallery environment-gallery">${environmentGalleryMarkup()}</div>
               <div class="env-control-card">
-                <div class="env-control-heading">
-                  <h3>Comportamento</h3>
-                  <span>AJUSTES EM TEMPO REAL</span>
-                </div>
+                <div class="env-control-heading"><h3>Comportamento</h3></div>
                 <div class="env-slider-grid">
                   <div class="env-slider-field">
                     <label for="envIntensity">Intensidade <output id="envIntensityValue"></output></label>
@@ -231,10 +250,8 @@ function render() {
                 <div class="env-direction-field" id="envDirectionRow">
                   <label for="envDirection"><span id="envDirectionLabel">Direção do movimento</span><output id="envDirectionValue"></output></label>
                   <input id="envDirection" type="range" min="0" max="360" step="5" />
-                  <p id="envDirectionHint">A direção controla o deslocamento das partículas, não a rotação do efeito.</p>
                 </div>
               </div>
-
               <div class="env-actions">
                 <button type="button" id="envActivate" class="grow">Ativar ambiente</button>
                 <button type="button" id="envRemove" class="grow" hidden>Remover ambiente</button>
@@ -244,21 +261,16 @@ function render() {
           </section>
 
           <section class="config-section" data-tab-panel="special">
-            <div class="section-heading"><h2>Fenômenos pontuais</h2><p>Dispare acontecimentos visuais em momentos específicos da cena.</p></div>
-            <div class="section-content">
-              <p class="hint special-description">Acontecimentos que o mestre dispara na hora, em tokens ou desenhos. Todos os jogadores veem.</p>
-              <div class="special-effect-field"><label for="spEffect">Fenômeno</label><select id="spEffect">${specialOptions()}</select><p id="spHint" class="hint special-effect-hint"></p></div>
-              <div class="row special-color-row">
-                <div class="grow"><label for="spColor">Cor</label><input id="spColor" type="color" /></div>
-                <div class="grow"><label for="spRadius" id="spRadiusLabel">Raio</label><input id="spRadius" type="number" min="0" max="30" step="0.5" /></div>
-              </div>
-              <div><label for="spDuration">Duração da entrada <output id="spDurationValue"></output></label><input id="spDuration" type="range" min="0.5" max="20" step="0.5" /></div>
-              <div><label for="spIntensity">Intensidade <output id="spIntensityValue"></output></label><input id="spIntensity" type="range" min="0.2" max="1.6" step="0.05" /></div>
-              <div><label for="spSpeed">Velocidade dos movimentos <output id="spSpeedValue"></output></label><input id="spSpeed" type="range" min="0.2" max="4" step="0.1" /></div>
+            <div class="section-heading"><h2>Especiais</h2></div>
+            <div class="section-content special-content">
+              <select id="spEffect" hidden>${specialOptions()}</select>
+              <div id="spGallery" class="effects-gallery special-gallery">${specialGalleryMarkup()}</div>
               <div class="row">
-                <div class="grow"><label for="spPlacement">Posição</label><select id="spPlacement"><option value="above">Acima</option><option value="below">Abaixo</option></select></div>
-                <div class="grow"><label for="spBlend">Mistura</label><select id="spBlend">${BLEND_MODES.map((m) => `<option value="${m.value}">${m.label}</option>`).join("")}</select></div>
+                <div class="grow"><label for="spRadius" id="spRadiusLabel">Raio</label><input id="spRadius" type="number" min="0" max="30" step="0.5" /></div>
+                <div class="grow"><label for="spDuration">Duração <output id="spDurationValue"></output></label><input id="spDuration" type="range" min="0.5" max="20" step="0.5" /></div>
               </div>
+              <div><label for="spIntensity">Intensidade <output id="spIntensityValue"></output></label><input id="spIntensity" type="range" min="0.2" max="1.6" step="0.05" /></div>
+              <div><label for="spSpeed">Velocidade <output id="spSpeedValue"></output></label><input id="spSpeed" type="range" min="0.2" max="4" step="0.1" /></div>
               <label class="switch"><input id="spPersist" type="checkbox" /><span class="track"></span><span class="switch-text">Permanece até desfazer</span></label>
               <label class="switch"><input id="spTrail" type="checkbox" /><span class="track"></span><span class="switch-text">Deixar rastro residual ao final</span></label>
               <label class="switch" id="spRevealRow"><input id="spReveal" type="checkbox" /><span class="track"></span><span class="switch-text">Revelar token invisível ao final da entrada</span></label>
@@ -266,7 +278,7 @@ function render() {
                 <button type="button" id="spFire" class="grow">▶ Disparar efeito</button>
                 <button type="button" id="spStop" class="grow">■ Desfazer</button>
               </div>
-              <button type="button" id="spClear" class="special-clear">Limpar todos os efeitos da cena</button>
+              <button type="button" id="spClear" class="special-clear">Limpar efeitos da cena</button>
               <p id="spStatus" class="status" hidden></p>
             </div>
           </section>
@@ -299,11 +311,6 @@ function render() {
           </div>
         </details>
 
-        <label class="switch" id="hideRow" hidden style="margin-top: 4px;">
-          <input id="hide" type="checkbox" />
-          <span class="track"></span>
-          <span class="switch-text">Esconder o desenho (opacidade 0)</span>
-        </label>
         <p id="status" class="status" hidden></p>
       </section>
 
@@ -336,7 +343,13 @@ function render() {
   const editorEl = $<HTMLElement>("#editor");
   const selInfo = $<HTMLElement>("#selInfo");
   const presetEl = $<HTMLSelectElement>("#preset");
-  const colorEl = $<HTMLInputElement>("#color");
+  const sharedColorEl = $<HTMLInputElement>("#sharedColor");
+  const sharedBlendEl = $<HTMLSelectElement>("#sharedBlend");
+  const sharedPlacementEl = $<HTMLSelectElement>("#sharedPlacement");
+  const presetGalleryEl = $<HTMLElement>("#presetGallery");
+  const envGalleryEl = $<HTMLElement>("#envGallery");
+  const spGalleryEl = $<HTMLElement>("#spGallery");
+  const colorEl = sharedColorEl;
   const gradientEnabledEl = $<HTMLInputElement>("#gradientEnabled");
   const gradientModeEl = $<HTMLSelectElement>("#gradientMode");
   const gradientColorEl = $<HTMLInputElement>("#gradientColor");
@@ -350,8 +363,8 @@ function render() {
   const gradientStop2Field = $<HTMLElement>("#gradientStop2Field");
   const radiusEl = $<HTMLInputElement>("#radius");
   const shapeEl = $<HTMLSelectElement>("#shape");
-  const placementEl = $<HTMLSelectElement>("#placement");
-  const blendEl = $<HTMLSelectElement>("#blend");
+  const placementEl = sharedPlacementEl;
+  const blendEl = sharedBlendEl;
   const softnessEl = $<HTMLInputElement>("#softness");
   const intensityEl = $<HTMLInputElement>("#intensity");
   const speedEl = $<HTMLInputElement>("#speed");
@@ -381,8 +394,7 @@ function render() {
   const mineText = $<HTMLTextAreaElement>("#mineText");
   const qualityEl = $<HTMLSelectElement>("#quality");
   const spEffect = $<HTMLSelectElement>("#spEffect");
-  const spHint = $<HTMLElement>("#spHint");
-  const spColor = $<HTMLInputElement>("#spColor");
+  const spColor = sharedColorEl;
   const spRadius = $<HTMLInputElement>("#spRadius");
   const spRadiusLabel = $<HTMLElement>("#spRadiusLabel");
   const spDuration = $<HTMLInputElement>("#spDuration");
@@ -391,8 +403,8 @@ function render() {
   const spIntensityValue = $<HTMLOutputElement>("#spIntensityValue");
   const spSpeed = $<HTMLInputElement>("#spSpeed");
   const spSpeedValue = $<HTMLOutputElement>("#spSpeedValue");
-  const spPlacement = $<HTMLSelectElement>("#spPlacement");
-  const spBlend = $<HTMLSelectElement>("#spBlend");
+  const spPlacement = sharedPlacementEl;
+  const spBlend = sharedBlendEl;
   const spPersist = $<HTMLInputElement>("#spPersist");
   const spTrail = $<HTMLInputElement>("#spTrail");
   const spReveal = $<HTMLInputElement>("#spReveal");
@@ -401,17 +413,15 @@ function render() {
   const spStop = $<HTMLButtonElement>("#spStop");
   const spClear = $<HTMLButtonElement>("#spClear");
   const spStatus = $<HTMLElement>("#spStatus");
-  const inactiveHint = $<HTMLElement>("#inactiveHint");
   const envEffect = $<HTMLSelectElement>("#envEffect");
-  const envDescription = $<HTMLElement>("#envDescription");
-  const envColor = $<HTMLInputElement>("#envColor");
-  const envBlend = $<HTMLSelectElement>("#envBlend");
+  const envColor = sharedColorEl;
+  const envBlend = sharedBlendEl;
   const envIntensity = $<HTMLInputElement>("#envIntensity");
   const envSpeed = $<HTMLInputElement>("#envSpeed");
   const envDensity = $<HTMLInputElement>("#envDensity");
   const envScale = $<HTMLInputElement>("#envScale");
   const envDirection = $<HTMLInputElement>("#envDirection");
-  const envPlacement = $<HTMLSelectElement>("#envPlacement");
+  const envPlacement = sharedPlacementEl;
   const envIntensityValue = $<HTMLOutputElement>("#envIntensityValue");
   const envSpeedValue = $<HTMLOutputElement>("#envSpeedValue");
   const envDensityValue = $<HTMLOutputElement>("#envDensityValue");
@@ -419,8 +429,6 @@ function render() {
   const envDirectionValue = $<HTMLOutputElement>("#envDirectionValue");
   const envDirectionRow = $<HTMLElement>("#envDirectionRow");
   const envDirectionLabel = $<HTMLElement>("#envDirectionLabel");
-  const envDirectionHint = $<HTMLElement>("#envDirectionHint");
-  const envSelectionHint = $<HTMLElement>("#envSelectionHint");
   const envActivate = $<HTMLButtonElement>("#envActivate");
   const envRemove = $<HTMLButtonElement>("#envRemove");
   const envStatus = $<HTMLElement>("#envStatus");
@@ -430,6 +438,16 @@ function render() {
   let spDraft: SpecialConfig = loadSpecialDraft();
   let environmentDraft: EnvironmentConfig = loadEnvironmentDraft();
   let environmentWriteTimer: number | undefined;
+
+  function writeSharedAppearance() {
+    const config = currentTab === "environment" ? environmentDraft : currentTab === "special" ? spDraft : draft;
+    sharedColorEl.value = config.color;
+    sharedBlendEl.value = config.blendMode;
+    sharedPlacementEl.value = config.placement;
+    const areas = activeSelected.filter(isArea);
+    hideRow.hidden = !(currentTab === "effect" || currentTab === "advanced") || areas.length === 0;
+    if (areas.length && (currentTab === "effect" || currentTab === "advanced")) hideEl.checked = areas.every(isHidden);
+  }
 
   function setTab(tab: "effect" | "advanced" | "environment" | "special") {
     currentTab = tab;
@@ -441,6 +459,7 @@ function render() {
     app.querySelectorAll<HTMLElement>("[data-tab-panel]").forEach((panel) => {
       panel.hidden = panel.dataset.tabPanel !== tab;
     });
+    writeSharedAppearance();
   }
   app.querySelectorAll<HTMLButtonElement>(".tab-button").forEach((button) => {
     button.addEventListener("click", () => {
@@ -504,7 +523,12 @@ function render() {
 
   function writeUi(cfg: AuraConfig) {
     presetEl.value = cfg.preset;
-    colorEl.value = cfg.color;
+    if (currentTab !== "environment" && currentTab !== "special") {
+      colorEl.value = cfg.color;
+      blendEl.value = cfg.blendMode;
+      placementEl.value = cfg.placement;
+    }
+    markGallerySelection(presetGalleryEl, "data-preset", cfg.preset);
     gradientEnabledEl.checked = cfg.gradientEnabled;
     gradientModeEl.value = cfg.gradientMode;
     gradientColorEl.value = cfg.gradientColor;
@@ -513,8 +537,6 @@ function render() {
     gradientStop2El.value = String(Math.round(cfg.gradientStop2 * 100));
     radiusEl.value = String(cfg.radius);
     shapeEl.value = cfg.shape;
-    placementEl.value = cfg.placement;
-    blendEl.value = cfg.blendMode;
     softnessEl.value = String(cfg.softness);
     intensityEl.value = String(cfg.intensity);
     speedEl.value = String(cfg.speed);
@@ -579,20 +601,16 @@ function render() {
       if (button.dataset.tab === "effect" || button.dataset.tab === "advanced") button.hidden = !hasActive;
       else button.hidden = false;
     });
-    inactiveHint.hidden = hasActive || hasEnvironment;
 
     const displayItems = hasActive ? activeSelected : hasEnvironment ? activeEnvironmentSelected : selected;
     selInfo.textContent = displayItems.length === 1
       ? (displayItems[0].name || (isArea(displayItems[0]) ? "Desenho sem nome" : "Token sem nome"))
       : `${displayItems.length} itens selecionados`;
     const areas = activeSelected.filter(isArea);
-    hideRow.hidden = areas.length === 0;
+    hideRow.hidden = !(currentTab === "effect" || currentTab === "advanced") || areas.length === 0;
     hideEl.checked = areas.length > 0 && areas.every(isHidden);
     envActivate.hidden = hasEnvironment;
     envRemove.hidden = !hasEnvironment;
-    envSelectionHint.textContent = hasEnvironment
-      ? "Ambiente ativo neste objeto. As alterações são sincronizadas com todos os jogadores."
-      : "O ambiente ficará vinculado ao token ou desenho selecionado e ocupará a área dele. Use um desenho maior para criar uma região ampla.";
     if (hasActive) {
       if (syncControls) writeUi(draft);
       else updateRows();
@@ -702,9 +720,12 @@ function render() {
   // ---- Ambientes contínuos ----
   function writeEnvironmentUi(cfg: EnvironmentConfig) {
     envEffect.value = cfg.effect;
-    envDescription.textContent = ENVIRONMENTS[cfg.effect].description;
-    envColor.value = cfg.color;
-    envBlend.value = cfg.blendMode;
+    if (currentTab === "environment") {
+      envColor.value = cfg.color;
+      envBlend.value = cfg.blendMode;
+      envPlacement.value = cfg.placement;
+    }
+    markGallerySelection(envGalleryEl, "data-environment", cfg.effect);
     envIntensity.value = String(cfg.intensity);
     envSpeed.value = String(cfg.speed);
     envDensity.value = String(cfg.density);
@@ -713,15 +734,14 @@ function render() {
     envPlacement.value = cfg.placement;
     updateEnvironmentOutputs();
     envDirectionRow.hidden = false;
-    const directionCopy: Record<EnvironmentId, { label: string; hint: string }> = {
-      smoke: { label: "Direção do vento", hint: "Na vista superior, a fumaça se espalha em massas densas; a direção controla o vento que empurra e enrola essas nuvens pelo mapa." },
-      "light-rays": { label: "Orientação dos feixes", hint: "Ajusta o eixo dos raios de luz no cenário." },
-      leaves: { label: "Direção do vento", hint: "As folhas atravessam a região na direção escolhida, mantendo a queda e a rotação." },
-      dust: { label: "Corrente de ar", hint: "As partículas flutuam e derivam na direção definida." },
-      embers: { label: "Trajetória das fagulhas", hint: "As brasas e seus rastros percorrem a direção escolhida." }
+    const directionCopy: Record<EnvironmentId, { label: string }> = {
+      smoke: { label: "Direção do vento" },
+      "light-rays": { label: "Orientação dos feixes" },
+      leaves: { label: "Direção do vento" },
+      dust: { label: "Corrente de ar" },
+      embers: { label: "Trajetória das fagulhas" }
     };
     envDirectionLabel.textContent = directionCopy[cfg.effect].label;
-    envDirectionHint.textContent = directionCopy[cfg.effect].hint;
   }
 
   function readEnvironmentUi(): EnvironmentConfig {
@@ -846,14 +866,16 @@ function render() {
   // ---- Efeitos especiais ----
   function writeSpecialUi(cfg: SpecialConfig) {
     spEffect.value = cfg.effect;
-    spHint.textContent = SPECIALS[cfg.effect].hint;
-    spColor.value = cfg.color;
+    if (currentTab === "special") {
+      spColor.value = cfg.color;
+      spBlend.value = cfg.blendMode;
+      spPlacement.value = cfg.placement;
+    }
+    markGallerySelection(spGalleryEl, "data-special", cfg.effect);
     spRadius.value = String(cfg.radius);
     spDuration.value = String(cfg.duration);
     spIntensity.value = String(cfg.intensity);
     spSpeed.value = String(cfg.speed);
-    spPlacement.value = cfg.placement;
-    spBlend.value = cfg.blendMode;
     spPersist.checked = cfg.persist;
     spTrail.checked = cfg.trail;
     spReveal.checked = cfg.revealToken;
@@ -967,6 +989,12 @@ function render() {
     commit();
   }
 
+  function onSharedAppearanceEdit() {
+    if (currentTab === "environment") onEnvironmentEdit();
+    else if (currentTab === "special") onSpecialEdit();
+    else onEdit();
+  }
+
   function onPreset() {
     const preset: PresetDef = PRESETS[presetEl.value as Preset];
     const onlyAreas = activeSelected.length > 0 && activeSelected.every(isArea);
@@ -982,15 +1010,34 @@ function render() {
     commit();
   }
 
-  for (const el of [colorEl, gradientColorEl, gradientColor2El, gradientAngleEl, gradientStop2El, radiusEl, softnessEl, intensityEl, speedEl, angleEl, widthEl]) el.addEventListener("input", onEdit);
-  for (const el of [gradientEnabledEl, gradientModeEl, shapeEl, placementEl, blendEl, scheduleEl]) el.addEventListener("change", onEdit);
-  for (const el of [spColor, spRadius, spDuration, spIntensity, spSpeed]) el.addEventListener("input", onSpecialEdit);
-  for (const el of [spPlacement, spBlend, spPersist, spTrail, spReveal]) el.addEventListener("change", onSpecialEdit);
-  spEffect.addEventListener("change", onSpecialEffect);
-  for (const el of [envColor, envIntensity, envSpeed, envDensity, envScale, envDirection]) {
+  for (const el of [gradientColorEl, gradientColor2El, gradientAngleEl, gradientStop2El, radiusEl, softnessEl, intensityEl, speedEl, angleEl, widthEl]) el.addEventListener("input", onEdit);
+  for (const el of [gradientEnabledEl, gradientModeEl, shapeEl, scheduleEl]) el.addEventListener("change", onEdit);
+  for (const el of [spRadius, spDuration, spIntensity, spSpeed]) el.addEventListener("input", onSpecialEdit);
+  for (const el of [spPersist, spTrail, spReveal]) el.addEventListener("change", onSpecialEdit);
+  for (const el of [envIntensity, envSpeed, envDensity, envScale, envDirection]) {
     el.addEventListener("input", onEnvironmentEdit);
   }
-  for (const el of [envBlend, envPlacement]) el.addEventListener("change", onEnvironmentEdit);
+  sharedColorEl.addEventListener("input", onSharedAppearanceEdit);
+  sharedBlendEl.addEventListener("change", onSharedAppearanceEdit);
+  sharedPlacementEl.addEventListener("change", onSharedAppearanceEdit);
+  presetGalleryEl.addEventListener("click", (event) => {
+    const card = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-preset]");
+    if (!card) return;
+    presetEl.value = card.dataset.preset ?? draft.preset;
+    onPreset();
+  });
+  envGalleryEl.addEventListener("click", (event) => {
+    const card = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-environment]");
+    if (!card) return;
+    envEffect.value = card.dataset.environment ?? environmentDraft.effect;
+    onEnvironmentEffect();
+  });
+  spGalleryEl.addEventListener("click", (event) => {
+    const card = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-special]");
+    if (!card) return;
+    spEffect.value = card.dataset.special ?? spDraft.effect;
+    onSpecialEffect();
+  });
   envEffect.addEventListener("change", onEnvironmentEffect);
   envActivate.addEventListener("click", () => { void activateEnvironment(); });
   envRemove.addEventListener("click", () => { void removeEnvironment(); });
@@ -1044,7 +1091,6 @@ function render() {
 
   qualityEl.value = getSettings().quality;
   qualityEl.addEventListener("change", () => setSettings({ quality: qualityEl.value as Quality }));
-  presetEl.addEventListener("change", onPreset);
 
   hideEl.addEventListener("change", async () => {
     const areas = activeSelected.filter(isArea);
