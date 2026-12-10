@@ -106,3 +106,50 @@ footer { color:#77786f; font-size:10px; text-align:center; margin-top:2px; }
 #spFire, #spStop { min-height:36px; font-weight:700; }
 #spFire { background:#4a4332; border-color:#b7a98b; color:#f0e6cf; }
 #spClear { width:100%; margin-top:6px; }
+
+
+/* Ambiente: controles de partículas e estado de exclusividade com auras */
+.tab-button:disabled,
+.tab-button:disabled:hover {
+  cursor: not-allowed;
+  opacity: .38;
+  background: transparent;
+  border-color: transparent;
+  color: #77786f;
+}
+.environment-section .section-heading {
+  display: block;
+}
+.environment-section .section-heading h2 {
+  margin-bottom: 5px;
+}
+.environment-section .section-heading p {
+  color: #a09f95;
+}
+#envActivate {
+  min-height: 40px;
+  background: #3c4934;
+  border-color: #71845d;
+  color: #edf4e5;
+  font-weight: 750;
+}
+#envActivate:hover {
+  background: #4a5a3e;
+  border-color: #90a777;
+}
+#envRemove {
+  min-height: 40px;
+  background: #432c29;
+  border-color: #80534b;
+  color: #f1d7d1;
+  font-weight: 750;
+}
+#envDirectionRow {
+  padding-top: 2px;
+}
+#envStatus {
+  padding: 8px 9px;
+  border: 1px solid #4b3c36;
+  border-radius: 6px;
+  background: #28201d;
+}
