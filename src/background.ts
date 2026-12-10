@@ -288,10 +288,12 @@ const imageNotMap = [
 const noAura = { key: ["metadata", AURA_KEY], value: undefined };
 const hasAura = { key: ["metadata", AURA_KEY], operator: "!=" as const, value: undefined };
 
-// Desenhos: formas e curvas (a "some" vale por item: cada item precisa ser uma forma OU uma curva).
-const shapeOrCurve = [
-  { key: "type", value: "SHAPE" },
-  { key: "type", value: "CURVE" }
+// Desenhos do Owlbear: formas, curvas e linhas.
+ // "some" testa se ao menos um item selecionado tem um desses tipos; "||" combina os tipos.
+const drawingTypes = [
+  { key: "type", value: "SHAPE", coordinator: "||" as const },
+  { key: "type", value: "CURVE", coordinator: "||" as const },
+  { key: "type", value: "LINE" }
 ];
 
 function setupContextMenu() {
@@ -345,13 +347,15 @@ function setupContextMenu() {
     icons: [{
       icon: assetUrl("aura-on.svg"),
       label: "Ativar efeito no desenho",
-      filter: { every: [noAura], some: shapeOrCurve, permissions: ["UPDATE"] }
+      filter: { every: [noAura], some: drawingTypes, permissions: ["UPDATE"] }
     }],
     async onClick(context) {
-      writeSharedSelection(context.items.map((i) => i.id));
+      const targets = context.items.filter(isArea);
+      if (!targets.length) return;
+      writeSharedSelection(targets.map((item) => item.id));
       // Em desenhos o "raio" é a expansão da luz para fora do contorno: começa em 1 quadrado.
       const config = { ...loadDraft(), radius: 1 };
-      await OBR.scene.items.updateItems(context.items, (items) => {
+      await OBR.scene.items.updateItems(targets, (items) => {
         for (const item of items) item.metadata[AURA_KEY] = { ...config };
       });
       await openPanel();
@@ -363,10 +367,12 @@ function setupContextMenu() {
     icons: [{
       icon: assetUrl("aura-edit.svg"),
       label: "Editar efeito do desenho",
-      filter: { every: [hasAura], some: shapeOrCurve, permissions: ["UPDATE"] }
+      filter: { every: [hasAura], some: drawingTypes, permissions: ["UPDATE"] }
     }],
     async onClick(context) {
-      writeSharedSelection(context.items.map((i) => i.id));
+      const targets = context.items.filter(isArea);
+      if (!targets.length) return;
+      writeSharedSelection(targets.map((item) => item.id));
       await openPanel();
     }
   });
@@ -376,13 +382,15 @@ function setupContextMenu() {
     icons: [{
       icon: assetUrl("aura-off.svg"),
       label: "Desativar efeito do desenho",
-      filter: { every: [hasAura], some: shapeOrCurve, permissions: ["UPDATE"] }
+      filter: { every: [hasAura], some: drawingTypes, permissions: ["UPDATE"] }
     }],
     async onClick(context) {
-      await OBR.scene.items.updateItems(context.items, (items) => {
+      const targets = context.items.filter(isArea);
+      if (!targets.length) return;
+      await OBR.scene.items.updateItems(targets, (items) => {
         for (const item of items) {
           delete item.metadata[AURA_KEY];
-          if (isArea(item)) showDrawing(item); // devolve a opacidade original do desenho
+          showDrawing(item); // devolve a opacidade original do desenho
         }
       });
     }
