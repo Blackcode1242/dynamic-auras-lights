@@ -17,7 +17,6 @@ import {
   normalizeEnvironment, saveEnvironmentDraft
 } from "./environment";
 import type { EnvironmentConfig, EnvironmentId } from "./environment";
-import { environmentShader } from "./environment-shaders";
 import type { Area, AuraConfig, BlendModeName, Direction, Group, Placement, Preset, PresetDef, Quality, Schedule, Shape } from "./shared";
 
 let selected: (Image | Area)[] = [];
