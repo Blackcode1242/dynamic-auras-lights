@@ -13,7 +13,7 @@ import {
 } from "./special";
 import type { SelectableSpecialId, SpecialConfig } from "./special";
 import {
-  ENVIRONMENT_KEY, ENVIRONMENT_IDS, ENVIRONMENTS, getEnvironment, loadEnvironmentDraft,
+  ENVIRONMENT_KEY, ENVIRONMENT_IDS, ENVIRONMENTS, getEnvironment, isParticleEffect, loadEnvironmentDraft,
   normalizeEnvironment, saveEnvironmentDraft
 } from "./environment";
 import type { EnvironmentConfig, EnvironmentId } from "./environment";
@@ -72,9 +72,6 @@ const PRESET_EMOJIS: Record<Preset, string> = {
   sonar: "📡", electric: "⚡", sparkle: "✨",
   poison: "☠️", burning: "🔥", frozen: "❄️", blessed: "✨", frightened: "👁️", stunned: "💫"
 };
-const ENVIRONMENT_EMOJIS: Record<EnvironmentId, string> = {
-  smoke: "🌫️", "light-rays": "🌤️", leaves: "🍃", dust: "🌪️", embers: "🔥"
-};
 const SPECIAL_EMOJIS: Record<SelectableSpecialId, string> = {
   reveal: "👁️", impact: "💥", manifest: "🌀", rupture: "💢", discharge: "⚡",
   corruption: "☣️", crystal: "💎", eclipse: "🌑", seal: "🔮", distortion: "🫧", vigil: "👁️"
@@ -98,7 +95,7 @@ function environmentGalleryMarkup() {
     const effect = ENVIRONMENTS[id];
     return `
       <button type="button" class="gallery-card" data-environment="${id}" aria-pressed="false">
-        <span class="gallery-emoji" aria-hidden="true">${ENVIRONMENT_EMOJIS[id]}</span>
+        <span class="gallery-emoji" aria-hidden="true">${effect.emoji}</span>
         <span class="gallery-name">${effect.label}</span>
       </button>`;
   }).join("");
@@ -762,10 +759,10 @@ function render() {
     envIntensity.value = String(cfg.intensity);
     envSpeed.value = String(cfg.speed);
     radiusEl.value = String(cfg.radius);
-    const particleEffect = cfg.effect === "leaves" || cfg.effect === "dust" || cfg.effect === "embers";
+    const particleEffect = isParticleEffect(cfg.effect);
     envAmountLabel.firstChild!.textContent = particleEffect ? "Quantidade " : "Densidade ";
     envAmount.min = particleEffect ? "1" : "0.2";
-    envAmount.max = particleEffect ? (cfg.effect === "leaves" ? "44" : cfg.effect === "dust" ? "50" : "48") : "2.5";
+    envAmount.max = particleEffect ? String(ENVIRONMENTS[cfg.effect].maxQuantity) : "2.5";
     envAmount.step = particleEffect ? "1" : "0.05";
     envAmount.value = String(particleEffect ? cfg.quantity : cfg.density);
     envScale.value = String(cfg.scale);
@@ -773,19 +770,12 @@ function render() {
     envPlacement.value = cfg.placement;
     updateEnvironmentOutputs();
     envDirectionRow.hidden = false;
-    const directionCopy: Record<EnvironmentId, { label: string }> = {
-      smoke: { label: "Direção do vento" },
-      "light-rays": { label: "Orientação dos feixes" },
-      leaves: { label: "Direção do vento" },
-      dust: { label: "Corrente de ar" },
-      embers: { label: "Trajetória das fagulhas" }
-    };
-    envDirectionLabel.textContent = directionCopy[cfg.effect].label;
+    envDirectionLabel.textContent = ENVIRONMENTS[cfg.effect].directionLabel;
   }
 
   function readEnvironmentUi(): EnvironmentConfig {
     const effect = envEffect.value as EnvironmentId;
-    const particleEffect = effect === "leaves" || effect === "dust" || effect === "embers";
+    const particleEffect = isParticleEffect(effect);
     return normalizeEnvironment({
       effect,
       color: envColor.value,
@@ -804,7 +794,7 @@ function render() {
   function updateEnvironmentOutputs() {
     envIntensityValue.value = `${Math.round(Number(envIntensity.value) * 100)}%`;
     envSpeedValue.value = `${Number(envSpeed.value).toFixed(2)}×`;
-    const particleEffect = ["leaves", "dust", "embers"].includes(envEffect.value);
+    const particleEffect = isParticleEffect(envEffect.value as EnvironmentId);
     envAmountValue.value = particleEffect ? String(Math.round(Number(envAmount.value))) : `${Number(envAmount.value).toFixed(2)}×`;
     envScaleValue.value = `${Number(envScale.value).toFixed(2)}×`;
     const degrees = Number(envDirection.value);

@@ -6,7 +6,7 @@ import {
   showDrawing, tokenCenter, tokenShapeUniforms, USE_SIDEBAR, VERSION, writeSharedSelection
 } from "./shared";
 import type { Area, AuraConfig, Quality } from "./shared";
-import { getEnvironment } from "./environment";
+import { ENVIRONMENTS, getEnvironment } from "./environment";
 import type { EnvironmentConfig } from "./environment";
 import { environmentShader } from "./environment-shaders";
 import { lightIsOn, readClock } from "./clock";
@@ -22,7 +22,7 @@ const TAG = `${EXTENSION_ID}/effect-for`;
 const SIG = `${EXTENSION_ID}/signature`;
 const ENV_TAG = `${EXTENSION_ID}/environment-effect-for`;
 const ENV_SIG = `${EXTENSION_ID}/environment-signature`;
-const ENV_SHADER_REV = 9;
+const ENV_SHADER_REV = 10;
 function assetUrl(file: string) {
   // Caminho absoluto: o Owlbear carrega ícones fora do iframe da extensão.
   return new URL(file, document.baseURI).href;
@@ -325,7 +325,7 @@ async function environmentProps(item: Image | Area, cfg: EnvironmentConfig, dpi:
       { name: "intensity", value: cfg.intensity },
       { name: "speed", value: cfg.speed },
       { name: "density", value: cfg.density },
-      { name: "particleCount", value: cfg.quantity / (cfg.effect === "leaves" ? 44 : cfg.effect === "dust" ? 50 : 48) },
+      { name: "particleCount", value: cfg.quantity / ENVIRONMENTS[cfg.effect].maxQuantity },
       { name: "envScale", value: cfg.scale },
       { name: "envRadius", value: visibleRadius },
       { name: "envFeather", value: dpi * 1.15 },
