@@ -344,7 +344,7 @@ function setupContextMenu() {
     id: `${EXTENSION_ID}/enable-area`,
     icons: [{
       icon: assetUrl("aura-on.svg"),
-      label: "Ativar luz ambiente",
+      label: "Ativar efeito no desenho",
       filter: { every: [noAura], some: shapeOrCurve, permissions: ["UPDATE"] }
     }],
     async onClick(context) {
@@ -362,7 +362,7 @@ function setupContextMenu() {
     id: `${EXTENSION_ID}/edit-area`,
     icons: [{
       icon: assetUrl("aura-edit.svg"),
-      label: "Editar luz ambiente",
+      label: "Editar efeito do desenho",
       filter: { every: [hasAura], some: shapeOrCurve, permissions: ["UPDATE"] }
     }],
     async onClick(context) {
@@ -375,7 +375,7 @@ function setupContextMenu() {
     id: `${EXTENSION_ID}/disable-area`,
     icons: [{
       icon: assetUrl("aura-off.svg"),
-      label: "Desligar luz ambiente",
+      label: "Desativar efeito do desenho",
       filter: { every: [hasAura], some: shapeOrCurve, permissions: ["UPDATE"] }
     }],
     async onClick(context) {
