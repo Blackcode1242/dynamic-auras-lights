@@ -6,7 +6,7 @@ import {
   showDrawing, tokenCenter, tokenShapeUniforms, USE_SIDEBAR, VERSION, writeSharedSelection
 } from "./shared";
 import type { Area, AuraConfig, Quality } from "./shared";
-import { ENVIRONMENT_KEY, getEnvironment } from "./environment";
+import { getEnvironment } from "./environment";
 import type { EnvironmentConfig } from "./environment";
 import { environmentShader } from "./environment-shaders";
 import { lightIsOn, readClock } from "./clock";
