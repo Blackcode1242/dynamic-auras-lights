@@ -14,6 +14,7 @@ export type EnvironmentDef = {
   speed: number;
   density: number;
   quantity: number;
+  radius: number;
   scale: number;
   direction: number;
   blendMode: BlendModeName;
@@ -23,33 +24,33 @@ export type EnvironmentDef = {
 export const ENVIRONMENTS: Record<EnvironmentId, EnvironmentDef> = {
   smoke: {
     label: "Fumaça",
-    description: "Massas densas vistas de cima: a fumaça cresce, se enrola em nuvens e se espalha com o vento.",
+    description: "Fumaça expelida do centro: sobe, ganha volume e se curva conforme o vento.",
     color: "#b9b9b2", intensity: 0.94, speed: 0.62, density: 1.42, scale: 1.38,
-    direction: 270, blendMode: "SRC_OVER", placement: "above", quantity: 24
+    direction: 270, blendMode: "SRC_OVER", placement: "above", quantity: 24, radius: 3
   },
   "light-rays": {
     label: "Raios de Luz",
     description: "Feixes largos de luz com penumbra, variação suave e orientação ajustável.",
     color: "#ffe3a6", intensity: 0.68, speed: 0.22, density: 1.1, scale: 1.15,
-    direction: 90, blendMode: "SCREEN", placement: "above", quantity: 24
+    direction: 90, blendMode: "SCREEN", placement: "above", quantity: 24, radius: 3
   },
   leaves: {
     label: "Folhas",
     description: "Folhas individuais que giram, caem e atravessam a região seguindo o vento.",
     color: "#c88b43", intensity: 0.9, speed: 0.8, density: 1, scale: 1,
-    direction: 90, blendMode: "SRC_OVER", placement: "above", quantity: 24
+    direction: 90, blendMode: "SRC_OVER", placement: "above", quantity: 24, radius: 3
   },
   dust: {
     label: "Poeira",
     description: "Partículas leves que flutuam lentamente em correntes de ar.",
     color: "#e4d4ad", intensity: 0.7, speed: 0.35, density: 1.1, scale: 1,
-    direction: 0, blendMode: "SCREEN", placement: "above", quantity: 28
+    direction: 0, blendMode: "SCREEN", placement: "above", quantity: 28, radius: 3
   },
   embers: {
     label: "Brasa",
     description: "Pontos incandescentes com núcleo quente, rastros alongados e deriva direcional.",
     color: "#ff6a24", intensity: 1.14, speed: 0.90, density: 1.08, scale: 1.12,
-    direction: 270, blendMode: "PLUS", placement: "above", quantity: 22
+    direction: 270, blendMode: "PLUS", placement: "above", quantity: 22, radius: 3
   }
 };
 
@@ -62,6 +63,7 @@ export type EnvironmentConfig = {
   speed: number;
   density: number;
   quantity: number;
+  radius: number;
   scale: number;
   direction: number;
   blendMode: BlendModeName;
@@ -96,6 +98,7 @@ export function normalizeEnvironment(raw: unknown): EnvironmentConfig {
     speed: numberIn(r.speed, def.speed, 0, 4),
     density: numberIn(r.density, def.density, 0.2, 2.5),
     quantity: numberIn(r.quantity, def.quantity, 1, 50),
+    radius: numberIn(r.radius, def.radius, 0.5, 20),
     scale: numberIn(r.scale, def.scale, 0.35, 3),
     direction: numberIn(r.direction, def.direction, 0, 360),
     blendMode: typeof r.blendMode === "string" && BLENDS.has(r.blendMode as BlendModeName)

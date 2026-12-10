@@ -22,7 +22,7 @@ const TAG = `${EXTENSION_ID}/effect-for`;
 const SIG = `${EXTENSION_ID}/signature`;
 const ENV_TAG = `${EXTENSION_ID}/environment-effect-for`;
 const ENV_SIG = `${EXTENSION_ID}/environment-signature`;
-const ENV_SHADER_REV = 7;
+const ENV_SHADER_REV = 8;
 function assetUrl(file: string) {
   // Caminho absoluto: o Owlbear carrega ícones fora do iframe da extensão.
   return new URL(file, document.baseURI).href;
@@ -304,15 +304,16 @@ async function environmentProps(item: Image | Area, cfg: EnvironmentConfig, dpi:
     minY = centerY - height / 2;
     maxY = centerY + height / 2;
   }
-  // Uma caixa quadrada permite que o shader desenhe uma região realmente circular.
-  // A margem extra cria espaço para o movimento antes do fade, sem nascer na borda.
+  // O raio compartilhado define a região circular; a margem externa preserva o fade.
   const centerX = (minX + maxX) / 2;
   const centerY = (minY + maxY) / 2;
-  const diameter = Math.max(dpi * 2, maxX - minX, maxY - minY) + dpi * 2.7;
+  const visibleRadius = cfg.radius * dpi;
+  const canvasRadius = visibleRadius + dpi * 1.25;
+  const diameter = canvasRadius * 2;
   const width = diameter;
   const height = diameter;
-  minX = centerX - diameter / 2;
-  minY = centerY - diameter / 2;
+  minX = centerX - canvasRadius;
+  minY = centerY - canvasRadius;
   return {
     width,
     height,
@@ -326,6 +327,7 @@ async function environmentProps(item: Image | Area, cfg: EnvironmentConfig, dpi:
       { name: "density", value: cfg.density },
       { name: "particleCount", value: cfg.quantity / (cfg.effect === "leaves" ? 44 : cfg.effect === "dust" ? 50 : 48) },
       { name: "envScale", value: cfg.scale },
+      { name: "envRadius", value: visibleRadius },
       { name: "envFeather", value: dpi * 1.15 },
       { name: "envDirection", value: {
         x: Math.cos(cfg.direction * Math.PI / 180),

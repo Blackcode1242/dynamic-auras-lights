@@ -10,6 +10,7 @@ const COMMON = `
   uniform float density;
   uniform float particleCount;
   uniform float envScale;
+  uniform float envRadius;
   uniform float envFeather;
   uniform vec2 envDirection;
   uniform float seed;
@@ -47,8 +48,7 @@ const COMMON = `
   // sem revelar os cantos da textura nem criar um limite quadrado.
   float regionFade(vec2 uv) {
     vec2 radialPx = (uv - vec2(0.5)) * size;
-    float radius = min(size.x, size.y) * 0.5;
-    float edgeDistance = radius - length(radialPx);
+    float edgeDistance = envRadius - length(radialPx);
     float feather = max(24.0, envFeather);
     float breakup = 0.86 + 0.28 * fbm(uv * vec2(5.3, 4.7) + vec2(seed * 0.013, 7.1));
     return smoothstep(0.0, feather, edgeDistance * breakup);
@@ -63,47 +63,72 @@ const EFFECTS: Record<EnvironmentId, string> = {
     vec2 p = uv * vec2(aspect, 1.0);
     float t = mod(time, 4096.0) * speed;
     vec2 wind = normalize(envDirection * vec2(aspect, 1.0) + vec2(0.0001, 0.0001));
-    vec2 crossWind = vec2(-wind.y, wind.x);
+    vec2 rise = vec2(0.0, -1.0);
+    vec2 source = vec2(aspect * 0.5, 0.5);
+    float plumeRadius = envRadius / max(size.y, 1.0);
+    float plumeLength = plumeRadius * 0.84;
+    float windSide = clamp(wind.x, -1.0, 1.0);
+    float flowTime = t * 0.12;
     float bodySum = 0.0;
     float edgeSum = 0.0;
     float detailSum = 0.0;
-    // Massas largas vistas de cima: elas crescem, deslizam e se fundem em nuvens.
-    for (int i = 0; i < 4; i++) {
+
+    // Coluna contínua: nasce estreita no centro e alarga/ondula conforme ganha altura.
+    float height = dot(source - p, rise) / max(plumeLength, 0.0001);
+    float bend = windSide * pow(max(height, 0.0), 1.45) * plumeLength * 0.58;
+    float lateral = (p.x - source.x) - bend;
+    float stemWidth = plumeRadius * (0.055 + max(height, 0.0) * 0.145) * envScale;
+    float stemNoise = fbm(vec2(lateral / max(stemWidth * 2.0, 0.0001) + seed * 0.013,
+      height * 5.5 - flowTime + seed * 0.021));
+    float stemEdge = 1.0 - smoothstep(stemWidth * (0.55 + stemNoise * 0.8),
+      stemWidth * (1.45 + stemNoise), abs(lateral));
+    float stemLife = smoothstep(0.015, 0.12, height) * (1.0 - smoothstep(0.84, 1.04, height));
+    float stem = stemEdge * stemLife;
+    bodySum += stem * (0.55 + stemNoise * 0.45);
+    edgeSum += stemEdge * (1.0 - stemLife) * 0.12;
+    detailSum += stem * stemNoise;
+
+    // Bolsões de fumaça são emitidos sequencialmente da mesma origem e ganham volume.
+    for (int i = 0; i < 5; i++) {
       float fi = float(i);
       float h1 = hash(fi * 17.3 + seed);
       float h2 = hash(fi * 29.1 + seed + 5.7);
       float h3 = hash(fi * 41.7 + seed + 12.4);
-      float age = fract(t * (0.038 + h1 * 0.022) + h2);
-      float life = smoothstep(0.01, 0.13, age) * (1.0 - smoothstep(0.82, 1.0, age));
-      vec2 origin = vec2(mix(aspect * 0.08, aspect * 0.92, h1), mix(0.08, 0.92, h2));
-      float sway = sin(t * 0.15 + h3 * 6.283 + age * 4.0) * 0.032 + sin(age * 7.0 + h1 * 9.0) * 0.038;
-      vec2 center = origin + wind * (age * 0.26 * envScale) + crossWind * sway;
-      float puffSize = (0.055 + age * 0.18) * envScale * (0.82 + h3 * 0.34);
+      float age = fract(t * (0.062 + h1 * 0.018) + fi * 0.19 + h2 * 0.035);
+      float life = smoothstep(0.0, 0.10, age) * (1.0 - smoothstep(0.82, 1.0, age));
+      float riseDistance = age * plumeLength * (0.72 + h1 * 0.12);
+      float driftDistance = pow(age, 1.38) * plumeLength * (0.20 + abs(windSide) * 0.38);
+      float sway = sin(t * (0.17 + h3 * 0.12) + fi * 2.4 + age * 5.0) * plumeRadius * 0.045;
+      vec2 center = source + rise * riseDistance + vec2(windSide * driftDistance + sway, 0.0);
+      float puffSize = plumeRadius * (0.075 + age * 0.20) * envScale * (0.84 + h3 * 0.34);
       vec2 delta = p - center;
-      vec2 local = vec2(dot(delta, wind) / (puffSize * 1.48), dot(delta, crossWind) / (puffSize * 0.96));
-      float flowTime = t * (0.035 + h1 * 0.018);
-      vec2 warp = vec2(fbm(local * 1.35 + vec2(flowTime + h2 * 8.0, h1 * 13.0)),
-        fbm(local * 1.35 + vec2(7.3 + h3 * 9.0, -flowTime + h2 * 11.0))) - vec2(0.5);
-      vec2 warped = local + warp * (0.88 + age * 0.18);
+      vec2 local = vec2(delta.x / max(puffSize * (0.78 + age * 0.22), 0.0001),
+        dot(delta, rise) / max(puffSize * (1.18 + h3 * 0.32), 0.0001));
+      float warpTime = t * (0.035 + h1 * 0.018);
+      vec2 warp = vec2(fbm(local * 1.35 + vec2(warpTime + h2 * 8.0, h1 * 13.0)),
+        fbm(local * 1.35 + vec2(7.3 + h3 * 9.0, -warpTime + h2 * 11.0))) - vec2(0.5);
+      vec2 warped = local + warp * (0.78 + age * 0.34);
       float broad = fbm(warped * 1.35 + vec2(t * 0.018 + fi * 6.1, h2 * 7.0));
       float medium = fbm(warped * 3.0 + vec2(-t * 0.032 + h1 * 12.0, fi * 4.7));
       float fine = fbm(warped * 5.9 + vec2(t * 0.055 + h3 * 8.0, fi * 9.2));
       float cloudField = broad * 0.56 + medium * 0.31 + fine * 0.13;
-      float irregularRadius = length(warped) + (medium - 0.5) * 0.40 + (broad - 0.5) * 0.22 + (fine - 0.5) * 0.12;
-      float silhouette = 1.0 - smoothstep(0.92, 1.78, irregularRadius);
-      float body = smoothstep(0.31, 0.62, cloudField) * silhouette;
-      float outerBillow = smoothstep(0.23, 0.50, cloudField) * (1.0 - smoothstep(1.08, 1.88, irregularRadius));
+      float irregularRadius = length(warped) + (medium - 0.5) * 0.40
+        + (broad - 0.5) * 0.22 + (fine - 0.5) * 0.12;
+      float silhouette = 1.0 - smoothstep(0.82, 1.72, irregularRadius);
+      float body = smoothstep(0.30, 0.61, cloudField) * silhouette;
+      float outerBillow = smoothstep(0.22, 0.49, cloudField)
+        * (1.0 - smoothstep(1.02, 1.82, irregularRadius));
       bodySum += body * life * (0.84 + h1 * 0.16);
-      edgeSum += outerBillow * life * (0.28 + fine * 0.40);
-      detailSum += body * (1.0 - smoothstep(0.43, 0.74, medium)) * life;
+      edgeSum += outerBillow * life * (0.25 + fine * 0.42);
+      detailSum += body * (1.0 - smoothstep(0.42, 0.74, medium)) * life;
     }
-    vec2 hazePos = p - wind * (t * 0.008);
-    float hazeField = fbm(hazePos * 2.8 + vec2(seed * 0.0017, t * 0.012));
-    float haze = smoothstep(0.43, 0.78, hazeField) * 0.055;
-    float alpha = clamp((bodySum * 0.23 + edgeSum * 0.072 + haze) * density * intensity, 0.0, 0.92);
+
+    float sourceGlow = exp(-dot(p - source, p - source) / max(plumeRadius * plumeRadius * 0.014, 0.00001));
+    float alpha = clamp((bodySum * 0.19 + edgeSum * 0.068 + sourceGlow * 0.035)
+      * density * intensity, 0.0, 0.94);
     alpha *= regionFade(uv);
-    float innerLight = clamp(detailSum * 0.04, 0.0, 0.14);
-    vec3 smokeColor = mix(envColor * 0.92, vec3(0.94, 0.94, 0.92), innerLight);
+    float innerLight = clamp(detailSum * 0.045 + stem * 0.025, 0.0, 0.16);
+    vec3 smokeColor = mix(envColor * 0.88, vec3(0.94, 0.94, 0.92), innerLight);
     return half4(smokeColor * alpha, alpha);
   }`,
   "light-rays": `

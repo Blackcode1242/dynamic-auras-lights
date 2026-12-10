@@ -389,7 +389,6 @@ function render() {
   const radiusLabel = $<HTMLElement>("#radiusLabel");
   const hideRow = $<HTMLElement>("#hideRow");
   const sharedRadiusField = $<HTMLElement>("#sharedRadiusField");
-  const appearanceControlsEl = $<HTMLElement>(".appearance-controls");
   const specialOptionsGrid = $<HTMLElement>(".special-options-grid");
   const hideEl = $<HTMLInputElement>("#hide");
   const pickEl = $<HTMLSelectElement>("#pick");
@@ -461,13 +460,17 @@ function render() {
     sharedColorEl.value = config.color;
     sharedBlendEl.value = config.blendMode;
     sharedPlacementEl.value = config.placement;
-    sharedRadiusField.hidden = currentTab === "environment";
-    appearanceControlsEl.classList.toggle("without-radius", currentTab === "environment");
-    radiusEl.value = String(currentTab === "special" ? spDraft.radius : draft.radius);
+    sharedRadiusField.hidden = false;
+    radiusEl.value = String(config.radius);
     const areas = selected.filter(isArea);
     hideRow.hidden = areas.length === 0;
     if (areas.length) hideEl.checked = areas.every(isHidden);
-    if (currentTab === "special") {
+    if (currentTab === "environment") {
+      radiusLabel.textContent = "Raio do ambiente";
+      radiusEl.min = "0.5";
+      radiusEl.max = "20";
+      radiusEl.step = "0.5";
+    } else if (currentTab === "special") {
       const onlyAreas = selected.length > 0 && selected.every(isArea);
       radiusLabel.textContent = onlyAreas ? "Expansão" : "Raio (0 = tamanho da imagem)";
       radiusEl.min = "0";
@@ -758,6 +761,7 @@ function render() {
     markGallerySelection(envGalleryEl, "data-environment", cfg.effect);
     envIntensity.value = String(cfg.intensity);
     envSpeed.value = String(cfg.speed);
+    radiusEl.value = String(cfg.radius);
     const particleEffect = cfg.effect === "leaves" || cfg.effect === "dust" || cfg.effect === "embers";
     envAmountLabel.firstChild!.textContent = particleEffect ? "Quantidade " : "Densidade ";
     envAmount.min = particleEffect ? "1" : "0.2";
@@ -790,6 +794,7 @@ function render() {
       speed: Number(envSpeed.value),
       density: particleEffect ? environmentDraft.density : Number(envAmount.value),
       quantity: particleEffect ? Number(envAmount.value) : environmentDraft.quantity,
+      radius: Number(radiusEl.value),
       scale: Number(envScale.value),
       direction: Number(envDirection.value),
       placement: envPlacement.value
@@ -853,6 +858,7 @@ function render() {
       speed: def.speed,
       density: def.density,
       quantity: def.quantity,
+      radius: def.radius,
       scale: def.scale,
       direction: def.direction,
       blendMode: def.blendMode,
@@ -1047,7 +1053,7 @@ function render() {
   }
 
   for (const el of [gradientColorEl, gradientColor2El, gradientAngleEl, gradientStop2El, softnessEl, intensityEl, speedEl, angleEl, widthEl]) el.addEventListener("input", onEdit);
-  radiusEl.addEventListener("input", () => currentTab === "special" ? onSpecialEdit() : onEdit());
+  radiusEl.addEventListener("input", () => currentTab === "environment" ? onEnvironmentEdit() : currentTab === "special" ? onSpecialEdit() : onEdit());
   for (const el of [gradientEnabledEl, gradientModeEl, shapeEl, scheduleEl]) el.addEventListener("change", onEdit);
   for (const el of [spDuration, spIntensity, spSpeed]) el.addEventListener("input", onSpecialEdit);
   for (const el of [spPersist, spTrail, spReveal]) el.addEventListener("change", onSpecialEdit);
