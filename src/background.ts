@@ -293,7 +293,7 @@ const noAura = { key: ["metadata", AURA_KEY], value: undefined };
 const hasAura = { key: ["metadata", AURA_KEY], operator: "!=" as const, value: undefined };
 
 // Desenhos do Owlbear: formas, curvas e linhas.
- // "some" testa se ao menos um item selecionado tem um desses tipos; "||" combina os tipos.
+// "some" testa se ao menos um item selecionado tem um desses tipos; "||" combina os tipos.
 const drawingTypes = [
   { key: "type", value: "SHAPE", coordinator: "||" as const },
   { key: "type", value: "CURVE", coordinator: "||" as const },
