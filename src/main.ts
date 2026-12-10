@@ -253,8 +253,8 @@ function render() {
                     <input id="envSpeed" type="range" min="0" max="4" step="0.05" />
                   </div>
                   <div class="env-slider-field">
-                    <label for="envDensity">Densidade <output id="envDensityValue"></output></label>
-                    <input id="envDensity" type="range" min="0.2" max="2.5" step="0.05" />
+                    <label for="envAmount" id="envAmountLabel">Densidade <output id="envAmountValue"></output></label>
+                    <input id="envAmount" type="range" min="0.2" max="2.5" step="0.05" />
                   </div>
                   <div class="env-slider-field">
                     <label for="envScale">Tamanho <output id="envScaleValue"></output></label>
@@ -435,13 +435,14 @@ function render() {
   const envBlend = sharedBlendEl;
   const envIntensity = $<HTMLInputElement>("#envIntensity");
   const envSpeed = $<HTMLInputElement>("#envSpeed");
-  const envDensity = $<HTMLInputElement>("#envDensity");
+  const envAmount = $<HTMLInputElement>("#envAmount");
+  const envAmountLabel = $<HTMLLabelElement>("#envAmountLabel");
   const envScale = $<HTMLInputElement>("#envScale");
   const envDirection = $<HTMLInputElement>("#envDirection");
   const envPlacement = sharedPlacementEl;
   const envIntensityValue = $<HTMLOutputElement>("#envIntensityValue");
   const envSpeedValue = $<HTMLOutputElement>("#envSpeedValue");
-  const envDensityValue = $<HTMLOutputElement>("#envDensityValue");
+  const envAmountValue = $<HTMLOutputElement>("#envAmountValue");
   const envScaleValue = $<HTMLOutputElement>("#envScaleValue");
   const envDirectionValue = $<HTMLOutputElement>("#envDirectionValue");
   const envDirectionRow = $<HTMLElement>("#envDirectionRow");
@@ -758,7 +759,12 @@ function render() {
     markGallerySelection(envGalleryEl, "data-environment", cfg.effect);
     envIntensity.value = String(cfg.intensity);
     envSpeed.value = String(cfg.speed);
-    envDensity.value = String(cfg.density);
+    const particleEffect = cfg.effect === "leaves" || cfg.effect === "dust" || cfg.effect === "embers";
+    envAmountLabel.firstChild!.textContent = particleEffect ? "Quantidade " : "Densidade ";
+    envAmount.min = particleEffect ? "1" : "0.2";
+    envAmount.max = particleEffect ? (cfg.effect === "leaves" ? "44" : cfg.effect === "dust" ? "50" : "48") : "2.5";
+    envAmount.step = particleEffect ? "1" : "0.05";
+    envAmount.value = String(particleEffect ? cfg.quantity : cfg.density);
     envScale.value = String(cfg.scale);
     envDirection.value = String(cfg.direction);
     envPlacement.value = cfg.placement;
@@ -775,13 +781,16 @@ function render() {
   }
 
   function readEnvironmentUi(): EnvironmentConfig {
+    const effect = envEffect.value as EnvironmentId;
+    const particleEffect = effect === "leaves" || effect === "dust" || effect === "embers";
     return normalizeEnvironment({
-      effect: envEffect.value as EnvironmentId,
+      effect,
       color: envColor.value,
       blendMode: envBlend.value,
       intensity: Number(envIntensity.value),
       speed: Number(envSpeed.value),
-      density: Number(envDensity.value),
+      density: particleEffect ? environmentDraft.density : Number(envAmount.value),
+      quantity: particleEffect ? Number(envAmount.value) : environmentDraft.quantity,
       scale: Number(envScale.value),
       direction: Number(envDirection.value),
       placement: envPlacement.value
@@ -791,7 +800,8 @@ function render() {
   function updateEnvironmentOutputs() {
     envIntensityValue.value = `${Math.round(Number(envIntensity.value) * 100)}%`;
     envSpeedValue.value = `${Number(envSpeed.value).toFixed(2)}×`;
-    envDensityValue.value = `${Number(envDensity.value).toFixed(2)}×`;
+    const particleEffect = ["leaves", "dust", "embers"].includes(envEffect.value);
+    envAmountValue.value = particleEffect ? String(Math.round(Number(envAmount.value))) : `${Number(envAmount.value).toFixed(2)}×`;
     envScaleValue.value = `${Number(envScale.value).toFixed(2)}×`;
     const degrees = Number(envDirection.value);
     const arrows = ["→", "↘", "↓", "↙", "←", "↖", "↑", "↗"];
@@ -843,7 +853,8 @@ function render() {
       intensity: def.intensity,
       speed: def.speed,
       density: def.density,
-      scale: def.scale,
+      quantity: def.quantity,
+      scale:
       direction: def.direction,
       blendMode: def.blendMode,
       placement: def.placement
@@ -1041,7 +1052,7 @@ function render() {
   for (const el of [gradientEnabledEl, gradientModeEl, shapeEl, scheduleEl]) el.addEventListener("change", onEdit);
   for (const el of [spDuration, spIntensity, spSpeed]) el.addEventListener("input", onSpecialEdit);
   for (const el of [spPersist, spTrail, spReveal]) el.addEventListener("change", onSpecialEdit);
-  for (const el of [envIntensity, envSpeed, envDensity, envScale, envDirection]) {
+  for (const el of [envIntensity, envSpeed, envAmount, envScale, envDirection]) {
     el.addEventListener("input", onEnvironmentEdit);
   }
   sharedColorEl.addEventListener("input", onSharedAppearanceEdit);
