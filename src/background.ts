@@ -22,6 +22,7 @@ const TAG = `${EXTENSION_ID}/effect-for`;
 const SIG = `${EXTENSION_ID}/signature`;
 const ENV_TAG = `${EXTENSION_ID}/environment-effect-for`;
 const ENV_SIG = `${EXTENSION_ID}/environment-signature`;
+const ENV_SHADER_REV = 2;
 function assetUrl(file: string) {
   // Caminho absoluto: o Owlbear carrega ícones fora do iframe da extensão.
   return new URL(file, document.baseURI).href;
@@ -316,7 +317,7 @@ async function environmentProps(item: Image | Area, cfg: EnvironmentConfig, dpi:
       { name: "intensity", value: cfg.intensity },
       { name: "speed", value: cfg.speed },
       { name: "density", value: cfg.density },
-      { name: "scale", value: cfg.scale },
+      { name: "envScale", value: cfg.scale },
       { name: "direction", value: cfg.direction },
       { name: "seed", value: stableSeed(item.id) }
     ],
@@ -326,7 +327,7 @@ async function environmentProps(item: Image | Area, cfg: EnvironmentConfig, dpi:
 
 function environmentSignature(item: Image | Area, cfg: EnvironmentConfig, dpi: number, quality: Quality, props: EnvironmentProps) {
   const geometry = [props.width, props.height, isImage(item) ? [item.scale, item.rotation] : [item.scale, item.rotation]];
-  return JSON.stringify([cfg, dpi, quality, geometry]);
+  return JSON.stringify([ENV_SHADER_REV, cfg, dpi, quality, geometry]);
 }
 
 function createEnvironmentEffect(item: Image | Area, cfg: EnvironmentConfig, dpi: number, quality: Quality, props: EnvironmentProps) {
