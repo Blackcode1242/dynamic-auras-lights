@@ -22,7 +22,7 @@ const TAG = `${EXTENSION_ID}/effect-for`;
 const SIG = `${EXTENSION_ID}/signature`;
 const ENV_TAG = `${EXTENSION_ID}/environment-effect-for`;
 const ENV_SIG = `${EXTENSION_ID}/environment-signature`;
-const ENV_SHADER_REV = 2;
+const ENV_SHADER_REV = 3;
 function assetUrl(file: string) {
   // Caminho absoluto: o Owlbear carrega ícones fora do iframe da extensão.
   return new URL(file, document.baseURI).href;
@@ -252,7 +252,7 @@ type EnvironmentProps = {
   position: { x: number; y: number };
   layer: Layer;
   blendMode: EnvironmentConfig["blendMode"];
-  uniforms: { name: string; value: number | { x: number; y: number; z: number } }[];
+  uniforms: { name: string; value: number | { x: number; y: number } | { x: number; y: number; z: number } }[];
   sksl: string;
 };
 
@@ -304,6 +304,13 @@ async function environmentProps(item: Image | Area, cfg: EnvironmentConfig, dpi:
     minY = centerY - height / 2;
     maxY = centerY + height / 2;
   }
+  // O shader ganha uma área de respiro além do alvo: a textura não termina
+  // exatamente na borda do token/desenho, e pode se dissipar sem formar um recorte.
+  const bleed = dpi * 0.58;
+  minX -= bleed;
+  minY -= bleed;
+  maxX += bleed;
+  maxY += bleed;
   const width = Math.max(dpi * 2, maxX - minX);
   const height = Math.max(dpi * 2, maxY - minY);
   return {
@@ -318,7 +325,10 @@ async function environmentProps(item: Image | Area, cfg: EnvironmentConfig, dpi:
       { name: "speed", value: cfg.speed },
       { name: "density", value: cfg.density },
       { name: "envScale", value: cfg.scale },
-      { name: "direction", value: cfg.direction },
+      { name: "envDirection", value: {
+        x: Math.cos(cfg.direction * Math.PI / 180),
+        y: Math.sin(cfg.direction * Math.PI / 180)
+      } },
       { name: "seed", value: stableSeed(item.id) }
     ],
     sksl: environmentShader(cfg.effect, quality)
