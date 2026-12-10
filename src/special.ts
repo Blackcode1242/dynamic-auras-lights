@@ -1,6 +1,6 @@
 // Efeitos especiais: acontecimentos visuais disparados pelo mestre (Revelação, Impacto, Manifestação, ...).
 // Este arquivo não depende do Owlbear em tempo de execução: só tipos, a linha do tempo e a geometria.
-import { isCurve, isImage, isShape } from "@owlbear-rodeo/sdk";
+import { isCurve, isImage, isLine, isShape } from "@owlbear-rodeo/sdk";
 import type { Item } from "@owlbear-rodeo/sdk";
 import { AREA_HELPERS, EXTENSION_ID, areaPolygon, simplifyPolygon, tokenCenter } from "./shared";
 import type { Area, BlendModeName, Placement, Vec2 } from "./shared";
@@ -221,7 +221,7 @@ export function pruneRuns(runs: Run[], now: number): Run[] {
 const STORE_POINTS = 24;
 
 export function isSpecialTarget(item: Item) {
-  return isImage(item) || isShape(item) || isCurve(item);
+  return isImage(item) || isShape(item) || isCurve(item) || isLine(item);
 }
 
 // center: só para formas circulares/hexagonais (vem de getItemBounds). dpi: pixels por quadrado.
@@ -235,7 +235,7 @@ export function snapshotGeometry(item: Item, cfg: SpecialConfig, dpi: number, ce
     const r = cfg.radius > 0 ? cfg.radius * dpi : auto;
     return { k: "circle", x: round1(c.x), y: round1(c.y), r: Math.max(0.25 * dpi, round1(r)) };
   }
-  if (isShape(item) || isCurve(item)) {
+  if (isShape(item) || isCurve(item) || isLine(item)) {
     const poly = areaPolygon(item as Area, center);
     const pts = simplifyPolygon(poly, Math.max(1, dpi * 0.04), STORE_POINTS);
     const flat: number[] = [];
