@@ -85,7 +85,7 @@ const EFFECTS: Record<EnvironmentId, string> = {
     float stemLife = smoothstep(0.015, 0.12, height) * (1.0 - smoothstep(0.84, 1.04, height));
     float stem = stemEdge * stemLife;
     bodySum += stem * (0.55 + stemNoise * 0.45);
-    edgeSum += stemEdge * (1.0 - stemLife) * 0.12;
+    edgeSum += stemEdge * stemLife * 0.12;
     detailSum += stem * stemNoise;
 
     // Bolsões de fumaça são emitidos sequencialmente da mesma origem e ganham volume.
