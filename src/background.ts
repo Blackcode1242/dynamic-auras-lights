@@ -325,6 +325,7 @@ async function environmentProps(item: Image | Area, cfg: EnvironmentConfig, dpi:
       { name: "speed", value: cfg.speed },
       { name: "density", value: cfg.density },
       { name: "envScale", value: cfg.scale },
+      { name: "envFeather", value: dpi * 0.82 },
       { name: "envDirection", value: {
         x: Math.cos(cfg.direction * Math.PI / 180),
         y: Math.sin(cfg.direction * Math.PI / 180)
