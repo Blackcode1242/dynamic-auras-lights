@@ -367,7 +367,7 @@ async function syncEnvironments() {
   const wanted = new Map<string, { item: Image | Area; cfg: EnvironmentConfig; props: EnvironmentProps; sig: string }>();
 
   for (const item of items) {
-    if (!isAuraTarget(item) || getAura(item)) continue;
+    if (!isAuraTarget(item)) continue;
     const cfg = getEnvironment(item);
     if (!cfg) continue;
     const props = await environmentProps(item, cfg, dpi, quality);
