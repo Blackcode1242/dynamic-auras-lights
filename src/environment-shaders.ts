@@ -111,7 +111,7 @@ const EFFECTS: Record<EnvironmentId, string> = {
       float grain = 0.86 + 0.14 * fbm(vec2(lateral * 12.0 + fi, along * 4.0 - time * speed * 0.08));
       sum += beam * fade * grain * (0.72 + 0.28 * sin(time * speed + fi * 2.0));
     }
-    float aOut = clamp(sum * intensity * 0.16, 0.0, 0.82);
+    float aOut = clamp(sum * density * intensity * 0.16, 0.0, 0.82);
     vec3 c = mix(envColor, vec3(1.0), 0.22);
     return half4(c * aOut, aOut);
   }`,
@@ -168,7 +168,7 @@ const EFFECTS: Record<EnvironmentId, string> = {
       float halo = exp(-dot(d, d) / max(r * r * 14.0, 0.00001)) * 0.22;
       sum += (core + halo) * depth;
     }
-    float aOut = clamp(sum * intensity * 0.42, 0.0, 0.72);
+    float aOut = clamp(sum * density * intensity * 0.42, 0.0, 0.72);
     return half4(envColor * aOut, aOut);
   }`,
 
