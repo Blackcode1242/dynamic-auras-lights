@@ -147,57 +147,75 @@ function render() {
           </section>
 
           <section class="config-section environment-section" data-tab-panel="environment">
-            <div class="section-heading">
-              <h2>Ambiente</h2>
-              <p>Elementos visuais contínuos para dar vida à região selecionada.</p>
-            </div>
-            <div class="section-content">
-              <p id="envSelectionHint" class="hint">O ambiente será vinculado ao token ou desenho selecionado e ocupará a área dele. Use um desenho maior para criar uma região ampla.</p>
-              <p class="hint small">A mesma peça não exibe Aura e Ambiente ao mesmo tempo. Ao ativar uma aura, o ambiente fica suspenso e retorna quando a aura for desligada.</p>
+            <div class="section-heading env-heading">
+              <div class="env-heading-mark" aria-hidden="true">✦</div>
               <div>
-                <label for="envEffect">Elemento ambiental</label>
-                <select id="envEffect">${environmentOptions()}</select>
-                <p id="envDescription" class="hint small" style="margin-top:6px"></p>
+                <h2>Ambiente</h2>
+                <p>Fenômenos contínuos para integrar movimento e atmosfera ao cenário.</p>
               </div>
-              <div class="row align-center">
-                <div class="grow">
-                  <label for="envColor">Cor do efeito</label>
+            </div>
+            <div class="section-content env-content">
+              <div class="env-selection-card">
+                <span class="env-selection-icon" aria-hidden="true">◉</span>
+                <div>
+                  <strong>Região selecionada</strong>
+                  <p id="envSelectionHint">O efeito acompanha o token ou desenho selecionado. Desenhos maiores criam áreas ambientais mais amplas.</p>
+                </div>
+              </div>
+              <p class="env-exclusivity-note">Aura e Ambiente são exclusivos na mesma peça. Ao ativar uma aura, o ambiente fica pausado e retorna quando ela for desligada.</p>
+
+              <div class="env-field env-effect-field">
+                <label for="envEffect">Fenômeno</label>
+                <select id="envEffect">${environmentOptions()}</select>
+                <p id="envDescription" class="hint small"></p>
+              </div>
+
+              <div class="env-appearance-grid">
+                <div class="env-field">
+                  <label for="envColor">Cor personalizada</label>
                   <input id="envColor" type="color" />
                 </div>
-                <div class="grow">
-                  <label for="envBlend">Mistura</label>
+                <div class="env-field">
+                  <label for="envBlend">Composição</label>
                   <select id="envBlend">${BLEND_MODES.map((m) => `<option value="${m.value}">${m.label}</option>`).join("")}</select>
                 </div>
-              </div>
-              <div>
-                <label for="envIntensity">Intensidade <output id="envIntensityValue"></output></label>
-                <input id="envIntensity" type="range" min="0.05" max="1.5" step="0.01" />
-              </div>
-              <div>
-                <label for="envSpeed">Velocidade <output id="envSpeedValue"></output></label>
-                <input id="envSpeed" type="range" min="0" max="4" step="0.05" />
-              </div>
-              <div class="row">
-                <div class="grow">
-                  <label for="envDensity">Densidade <output id="envDensityValue"></output></label>
-                  <input id="envDensity" type="range" min="0.2" max="2.5" step="0.05" />
-                </div>
-                <div class="grow">
-                  <label for="envScale">Tamanho <output id="envScaleValue"></output></label>
-                  <input id="envScale" type="range" min="0.35" max="3" step="0.05" />
-                </div>
-              </div>
-              <div id="envDirectionRow">
-                <label for="envDirection">Direção / vento <output id="envDirectionValue"></output></label>
-                <input id="envDirection" type="range" min="0" max="360" step="5" />
-              </div>
-              <div class="row align-center">
-                <div class="grow">
-                  <label for="envPlacement">Camada</label>
+                <div class="env-field env-layer-field">
+                  <label for="envPlacement">Camada no mapa</label>
                   <select id="envPlacement"><option value="below">Abaixo dos tokens</option><option value="above">Acima dos tokens</option></select>
                 </div>
               </div>
-              <div class="row" style="margin-top:5px">
+
+              <div class="env-control-card">
+                <div class="env-control-heading">
+                  <h3>Comportamento</h3>
+                  <span>AJUSTES EM TEMPO REAL</span>
+                </div>
+                <div class="env-slider-grid">
+                  <div class="env-slider-field">
+                    <label for="envIntensity">Intensidade <output id="envIntensityValue"></output></label>
+                    <input id="envIntensity" type="range" min="0.05" max="1.5" step="0.01" />
+                  </div>
+                  <div class="env-slider-field">
+                    <label for="envSpeed">Velocidade <output id="envSpeedValue"></output></label>
+                    <input id="envSpeed" type="range" min="0" max="4" step="0.05" />
+                  </div>
+                  <div class="env-slider-field">
+                    <label for="envDensity">Densidade <output id="envDensityValue"></output></label>
+                    <input id="envDensity" type="range" min="0.2" max="2.5" step="0.05" />
+                  </div>
+                  <div class="env-slider-field">
+                    <label for="envScale">Tamanho <output id="envScaleValue"></output></label>
+                    <input id="envScale" type="range" min="0.35" max="3" step="0.05" />
+                  </div>
+                </div>
+                <div class="env-direction-field" id="envDirectionRow">
+                  <label for="envDirection"><span id="envDirectionLabel">Direção do movimento</span><output id="envDirectionValue"></output></label>
+                  <input id="envDirection" type="range" min="0" max="360" step="5" />
+                  <p id="envDirectionHint">A direção controla o deslocamento das partículas, não a rotação do efeito.</p>
+                </div>
+              </div>
+
+              <div class="env-actions">
                 <button type="button" id="envActivate" class="grow">Ativar ambiente</button>
                 <button type="button" id="envRemove" class="grow" hidden>Remover ambiente</button>
               </div>
@@ -380,6 +398,8 @@ function render() {
   const envScaleValue = $<HTMLOutputElement>("#envScaleValue");
   const envDirectionValue = $<HTMLOutputElement>("#envDirectionValue");
   const envDirectionRow = $<HTMLElement>("#envDirectionRow");
+  const envDirectionLabel = $<HTMLElement>("#envDirectionLabel");
+  const envDirectionHint = $<HTMLElement>("#envDirectionHint");
   const envSelectionHint = $<HTMLElement>("#envSelectionHint");
   const envActivate = $<HTMLButtonElement>("#envActivate");
   const envRemove = $<HTMLButtonElement>("#envRemove");
@@ -632,7 +652,7 @@ function render() {
       d["tipo/camada"] = items.map((i) => `${i.type}/${i.layer}`).join(", ") || "-";
       selected = items.filter(isAuraTarget);
       activeSelected = selected.filter((item) => Boolean(getAura(item)));
-      activeEnvironmentSelected = selected.filter((item) => !getAura(item) && Boolean(getEnvironment(item)));
+      activeEnvironmentSelected = selected.filter((item) => !getAura(item) && Boolean(item.metadata?.[ENVIRONMENT_KEY]));
       d["alvos válidos"] = String(selected.length);
       d["efeitos ativos selecionados"] = String(activeSelected.length);
       d["ambientes ativos selecionados"] = String(activeEnvironmentSelected.length);
@@ -672,7 +692,16 @@ function render() {
     envDirection.value = String(cfg.direction);
     envPlacement.value = cfg.placement;
     updateEnvironmentOutputs();
-    envDirectionRow.hidden = cfg.effect === "smoke" || cfg.effect === "dust" || cfg.effect === "caustics" || cfg.effect === "foliage-shadows";
+    envDirectionRow.hidden = false;
+    const directionCopy: Record<EnvironmentId, { label: string; hint: string }> = {
+      smoke: { label: "Direção da deriva", hint: "O vento desloca a coluna de fumaça enquanto ela continua subindo." },
+      "light-rays": { label: "Orientação dos feixes", hint: "Ajusta o eixo dos raios de luz no cenário." },
+      leaves: { label: "Direção do vento", hint: "As folhas atravessam a região na direção escolhida, mantendo a queda e a rotação." },
+      dust: { label: "Corrente de ar", hint: "As partículas flutuam e derivam na direção definida." },
+      embers: { label: "Trajetória das fagulhas", hint: "As brasas e seus rastros percorrem a direção escolhida." }
+    };
+    envDirectionLabel.textContent = directionCopy[cfg.effect].label;
+    envDirectionHint.textContent = directionCopy[cfg.effect].hint;
   }
 
   function readEnvironmentUi(): EnvironmentConfig {
@@ -694,7 +723,10 @@ function render() {
     envSpeedValue.value = `${Number(envSpeed.value).toFixed(2)}×`;
     envDensityValue.value = `${Number(envDensity.value).toFixed(2)}×`;
     envScaleValue.value = `${Number(envScale.value).toFixed(2)}×`;
-    envDirectionValue.value = `${envDirection.value}°`;
+    const degrees = Number(envDirection.value);
+    const arrows = ["→", "↘", "↓", "↙", "←", "↖", "↑", "↗"];
+    const arrow = arrows[Math.round(degrees / 45) % 8];
+    envDirectionValue.value = `${arrow} ${Math.round(degrees)}°`;
   }
 
   function environmentMessage(message: string) {
