@@ -1,4 +1,4 @@
-import OBR, { buildEffect, isImage, isLine, isShape } from "@owlbear-rodeo/sdk";
+import OBR, { buildEffect, isImage, isShape } from "@owlbear-rodeo/sdk";
 import type { Image, Item, Layer } from "@owlbear-rodeo/sdk";
 import {
   AURA_KEY, EDITOR_ID, EXTENSION_ID, SETTINGS_KEY, areaGeometry, areaPolygon, getAura,
@@ -79,7 +79,7 @@ function signature(item: Image | Area, cfg: AuraConfig, dpi: number, quality: Qu
   }
   const shape = isShape(item)
     ? [item.shapeType, item.width, item.height]
-    : isLine(item)
+    : item.type === "LINE"
       ? [item.startPosition, item.endPosition, item.style.strokeWidth]
       : [hash(JSON.stringify(item.points))];
   return JSON.stringify([cfg, dpi, quality, shape, item.scale, item.rotation, clock?.visualPriority ?? "aura"]);
