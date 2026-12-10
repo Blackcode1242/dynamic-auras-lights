@@ -560,3 +560,26 @@ footer { padding:2px 0 5px; color:#6f7667; font-size:9px; letter-spacing:.06em; 
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after { scroll-behavior:auto !important; transition-duration:.01ms !important; }
 }
+
+
+/* 1.13 — acabamento global e controles */
+.config-section { transition: border-color .16s ease, background .16s ease, box-shadow .16s ease; }
+.config-section:hover { border-color: #444b3b; }
+.config-section:focus-within { border-color: #60624b; box-shadow: inset 0 1px rgba(255,255,255,.025), 0 0 0 1px rgba(198,180,134,.035); }
+.section-heading { position: relative; padding-left: 9px; }
+.section-heading::before { content:""; position:absolute; left:0; top:1px; bottom:1px; width:2px; border-radius:2px; background:linear-gradient(180deg,#d5c396,rgba(198,180,134,.18)); }
+.environment-section .env-heading::before { opacity:.55; }
+input[type="range"] { appearance:none; -webkit-appearance:none; width:100%; height:4px; border:0; border-radius:99px; background:linear-gradient(90deg,#68644a,#454b3c 72%); cursor:pointer; }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance:none; width:14px; height:14px; border:2px solid #171b15; border-radius:50%; background:#d0bd91; box-shadow:0 0 0 1px rgba(208,189,145,.45),0 2px 5px rgba(0,0,0,.32); }
+input[type="range"]::-moz-range-thumb { width:11px; height:11px; border:2px solid #171b15; border-radius:50%; background:#d0bd91; box-shadow:0 0 0 1px rgba(208,189,145,.45),0 2px 5px rgba(0,0,0,.32); }
+input[type="range"]:focus-visible { outline:none; }
+input[type="range"]:focus-visible::-webkit-slider-thumb,input[type="range"]:focus-visible::-moz-range-thumb { box-shadow:0 0 0 3px rgba(208,189,145,.20),0 0 0 1px #d0bd91; }
+select:disabled,input:disabled,button:disabled { cursor:not-allowed; opacity:.44; filter:saturate(.55); }
+.editor-tabs > .tab-button:focus-visible { outline:2px solid rgba(211,194,150,.48); outline-offset:1px; }
+#scheduleRow { display:grid; gap:7px; }
+#scheduleRow label { margin:0; }
+#editor > details.mine[open] > summary,.settings-panel details[open] > summary { margin-bottom:11px; padding-bottom:8px; border-bottom:1px solid var(--line-soft); }
+.settings-panel summary,.diagnostics-panel summary { display:flex; align-items:center; min-height:22px; }
+#spClear:hover { border-color:#68614d; color:#e1d2ae; }
+.env-actions button { box-shadow:inset 0 1px rgba(255,255,255,.04); }
+@media (max-width:560px) { .section-heading { padding-left:8px; } .config-section:focus-within { box-shadow:inset 0 1px rgba(255,255,255,.025); } }

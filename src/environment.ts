@@ -23,7 +23,7 @@ export const ENVIRONMENTS: Record<EnvironmentId, EnvironmentDef> = {
   smoke: {
     label: "Fumaça volumétrica",
     description: "Massas densas vistas de cima: a fumaça cresce, se enrola em nuvens e se espalha com o vento.",
-    color: "#b9b9b2", intensity: 0.82, speed: 0.72, density: 1.25, scale: 1.25,
+    color: "#b9b9b2", intensity: 0.94, speed: 0.62, density: 1.42, scale: 1.38,
     direction: 270, blendMode: "SRC_OVER", placement: "above"
   },
   "light-rays": {
@@ -47,7 +47,7 @@ export const ENVIRONMENTS: Record<EnvironmentId, EnvironmentDef> = {
   embers: {
     label: "Brasas e fagulhas",
     description: "Pontos incandescentes com núcleo quente, rastros alongados e deriva direcional.",
-    color: "#ff6a24", intensity: 1.05, speed: 0.95, density: 1, scale: 1.1,
+    color: "#ff6a24", intensity: 1.14, speed: 0.90, density: 1.08, scale: 1.12,
     direction: 270, blendMode: "PLUS", placement: "above"
   }
 };

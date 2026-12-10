@@ -714,7 +714,7 @@ function render() {
     updateEnvironmentOutputs();
     envDirectionRow.hidden = false;
     const directionCopy: Record<EnvironmentId, { label: string; hint: string }> = {
-      smoke: { label: "Direção da deriva", hint: "Na vista superior, a fumaça cresce em volume e se espalha como nuvens; a direção controla o vento que empurra essas massas pelo mapa." },
+      smoke: { label: "Direção do vento", hint: "Na vista superior, a fumaça se espalha em massas densas; a direção controla o vento que empurra e enrola essas nuvens pelo mapa." },
       "light-rays": { label: "Orientação dos feixes", hint: "Ajusta o eixo dos raios de luz no cenário." },
       leaves: { label: "Direção do vento", hint: "As folhas atravessam a região na direção escolhida, mantendo a queda e a rotação." },
       dust: { label: "Corrente de ar", hint: "As partículas flutuam e derivam na direção definida." },

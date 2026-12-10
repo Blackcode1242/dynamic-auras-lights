@@ -22,7 +22,7 @@ const TAG = `${EXTENSION_ID}/effect-for`;
 const SIG = `${EXTENSION_ID}/signature`;
 const ENV_TAG = `${EXTENSION_ID}/environment-effect-for`;
 const ENV_SIG = `${EXTENSION_ID}/environment-signature`;
-const ENV_SHADER_REV = 3;
+const ENV_SHADER_REV = 4;
 function assetUrl(file: string) {
   // Caminho absoluto: o Owlbear carrega ícones fora do iframe da extensão.
   return new URL(file, document.baseURI).href;
