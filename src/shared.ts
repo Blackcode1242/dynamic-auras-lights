@@ -462,16 +462,37 @@ function convexHull(points: Vec2[]): Vec2[] {
   return lower.concat(upper);
 }
 
-// Linha a partir de um desenho: o contorno "varrido" na direção escolhida, por "length" pixels.
-// A largura do feixe é a largura do próprio desenho (perpendicular à direção).
-// Usa a envoltória convexa: para desenhos côncavos, as reentrâncias são preenchidas.
-export function lineFromOutline(base: Vec2[], dir: Vec2, length: number): Vec2[] {
-  return convexHull([...base, ...base.map((p) => ({ x: p.x + dir.x * length, y: p.y + dir.y * length }))]);
+// Linha a partir de um desenho: o feixe parte da face voltada à direção escolhida.
+// beamWidth é independente da largura do desenho, como no controle de largura dos tokens.
+export function lineFromOutline(base: Vec2[], dir: Vec2, length: number, beamWidth?: number): Vec2[] {
+  if (beamWidth === undefined || !Number.isFinite(beamWidth) || beamWidth <= 0) {
+    return convexHull([...base, ...base.map((p) => ({ x: p.x + dir.x * length, y: p.y + dir.y * length }))]);
+  }
+  const n = { x: -dir.y, y: dir.x };
+  let front = -Infinity;
+  let aMin = Infinity;
+  let aMax = -Infinity;
+  for (const p of base) {
+    front = Math.max(front, p.x * dir.x + p.y * dir.y);
+    const a = p.x * n.x + p.y * n.y;
+    aMin = Math.min(aMin, a);
+    aMax = Math.max(aMax, a);
+  }
+  const center = (aMin + aMax) / 2;
+  const half = beamWidth / 2;
+  const point = (along: number, lateral: number): Vec2 => ({
+    x: dir.x * along + n.x * lateral,
+    y: dir.y * along + n.y * lateral
+  });
+  const startA = point(front, center - half);
+  const startB = point(front, center + half);
+  const endA = point(front + length, center - half);
+  const endB = point(front + length, center + half);
+  return convexHull([...base, startA, startB, endA, endB]);
 }
 
-// Cone a partir de um desenho: sai da face do desenho voltada para a direção escolhida,
-// com a largura do desenho na base, abrindo "halfAngle" para cada lado e alcançando "length" pixels.
-export function coneFromOutline(base: Vec2[], dir: Vec2, length: number, halfAngle: number): Vec2[] {
+// Cone a partir de um desenho: sai da face voltada à direção escolhida e usa a largura configurável na base.
+export function coneFromOutline(base: Vec2[], dir: Vec2, length: number, halfAngle: number, beamWidth?: number): Vec2[] {
   const n = { x: -dir.y, y: dir.x }; // perpendicular à direção
   let front = -Infinity;
   let aMin = Infinity;
@@ -482,12 +503,16 @@ export function coneFromOutline(base: Vec2[], dir: Vec2, length: number, halfAng
     aMin = Math.min(aMin, a);
     aMax = Math.max(aMax, a);
   }
+  const center = (aMin + aMax) / 2;
+  const halfBase = beamWidth !== undefined && Number.isFinite(beamWidth) && beamWidth > 0
+    ? beamWidth / 2
+    : (aMax - aMin) / 2;
   const steps = 12;
   const far: Vec2[] = [];
   for (let k = 0; k <= steps; k++) {
     const s = k / steps;
     const phi = -halfAngle + 2 * halfAngle * s;
-    const lateral = aMin + (aMax - aMin) * s; // do canto esquerdo ao direito da face da frente
+    const lateral = center - halfBase + 2 * halfBase * s;
     const qx = dir.x * front + n.x * lateral;
     const qy = dir.y * front + n.y * lateral;
     const ux = dir.x * Math.cos(phi) + n.x * Math.sin(phi);
@@ -497,16 +522,33 @@ export function coneFromOutline(base: Vec2[], dir: Vec2, length: number, halfAng
   return convexHull([...base, ...far]);
 }
 
-// Formato final do efeito de um desenho: contorno e quanto ele se expande para fora.
-// Círculo: contorno do desenho + expansão (raio). Cone/linha: contorno projetado na direção, "raio" = alcance.
+// Formato final do efeito de um desenho. Círculo acompanha o contorno; quadrado usa a caixa quadrada do desenho.
+// Cone e linha respeitam direção, alcance e largura configurável.
 export function areaEffectShape(base: Vec2[], cfg: AuraConfig, dpi: number): { polygon: Vec2[]; spread: number } {
   if (cfg.shape === "cone" || cfg.shape === "line") {
     const length = Math.max(0.5, cfg.radius) * dpi;
+    const beamWidth = Math.max(0.1, cfg.width) * dpi;
     const dir = directionVector(cfg.direction);
     const polygon = cfg.shape === "line"
-      ? lineFromOutline(base, dir, length)
-      : coneFromOutline(base, dir, length, (Math.min(170, Math.max(10, cfg.angle)) * Math.PI) / 360);
+      ? lineFromOutline(base, dir, length, beamWidth)
+      : coneFromOutline(base, dir, length, (Math.min(170, Math.max(10, cfg.angle)) * Math.PI) / 360, beamWidth);
     return { polygon, spread: 0 };
+  }
+  if (cfg.shape === "square" && base.length) {
+    const xs = base.map((p) => p.x);
+    const ys = base.map((p) => p.y);
+    const minX = Math.min(...xs), maxX = Math.max(...xs);
+    const minY = Math.min(...ys), maxY = Math.max(...ys);
+    const side = Math.max(maxX - minX, maxY - minY);
+    const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+    const half = side / 2;
+    return {
+      polygon: [
+        { x: cx - half, y: cy - half }, { x: cx + half, y: cy - half },
+        { x: cx + half, y: cy + half }, { x: cx - half, y: cy + half }
+      ],
+      spread: Math.max(0, cfg.radius) * dpi
+    };
   }
   return { polygon: base, spread: Math.max(0, cfg.radius) * dpi };
 }
