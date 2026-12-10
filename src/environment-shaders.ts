@@ -57,30 +57,68 @@ const EFFECTS: Record<EnvironmentId, string> = {
   smoke: `
   half4 main(float2 coord) {
     vec2 uv = coord / size;
+    float aspect = size.x / max(size.y, 1.0);
+    vec2 p = uv * vec2(aspect, 1.0);
     float t = mod(time, 4096.0) * speed;
-    vec2 field = uv - envDirection * (t * 0.006);
-    float total = 0.0;
-    float detail = 0.0;
+
+    // Na vista superior, a fumaça ganha volume em profundidade: nasce compacta,
+    // se expande, enrola as bordas e se espalha. A direção define o vento.
+    vec2 wind = normalize(envDirection * vec2(aspect, 1.0) + vec2(0.0001, 0.0001));
+    vec2 crossWind = vec2(-wind.y, wind.x);
+    float bodySum = 0.0;
+    float edgeSum = 0.0;
+    float detailSum = 0.0;
+
+    // Focos independentes em fases diferentes criam uma nuvem contínua e irregular.
     for (int i = 0; i < 4; i++) {
       float fi = float(i);
-      float h = hash(fi * 17.3 + seed);
-      float source = mix(0.14, 0.86, hash(fi * 29.1 + seed));
-      float rise = 1.0 - field.y;
-      float sway = sin(rise * 5.0 - t * 0.65 + fi * 2.1) * 0.05
-        + sin(rise * 11.0 - t * 1.1 + fi) * 0.02;
-      float center = source + sway * (0.45 + rise);
-      float width = (0.025 + rise * 0.105) * envScale * (0.8 + h * 0.5);
-      float n = fbm(vec2((field.x - center) * 9.0 + fi * 7.0, field.y * 3.4 - t * 0.22 + fi * 4.0));
-      float wisps = 0.70 + 0.30 * sin(field.y * 20.0 + n * 8.0 - t * 0.8 + fi);
-      float plume = 1.0 - smoothstep(width, width + 0.06 * envScale, abs(field.x - center) + (n - 0.5) * 0.06);
-      float base = smoothstep(0.0, 0.14, field.y);
-      float dissolve = 1.0 - smoothstep(0.62, 1.0, rise + (n - 0.5) * 0.16);
-      total += plume * (0.28 + 0.72 * n) * wisps * base * dissolve;
-      detail += plume * (1.0 - smoothstep(0.65, 0.95, n)) * 0.12;
+      float h1 = hash(fi * 17.3 + seed);
+      float h2 = hash(fi * 29.1 + seed + 5.7);
+      float h3 = hash(fi * 41.7 + seed + 12.4);
+      float age = fract(t * (0.038 + h1 * 0.022) + h2);
+      float life = smoothstep(0.015, 0.15, age) * (1.0 - smoothstep(0.78, 0.99, age));
+
+      vec2 origin = vec2(
+        mix(aspect * 0.10, aspect * 0.90, h1),
+        mix(0.12, 0.88, h2)
+      );
+      float sway = sin(t * 0.16 + h3 * 6.283 + age * 4.0) * 0.025
+        + sin(age * 7.0 + h1 * 9.0) * 0.035;
+      vec2 center = origin + wind * (age * 0.24 * envScale) + crossWind * sway;
+
+      // A nuvem cresce durante o ciclo; o domain warp quebra a simetria
+      // e produz dobras grandes, médias e pequenas nas bordas da massa.
+      float puffSize = (0.045 + age * 0.16) * envScale * (0.82 + h3 * 0.34);
+      vec2 delta = p - center;
+      vec2 local = vec2(
+        dot(delta, wind) / (puffSize * 1.28),
+        dot(delta, crossWind) / (puffSize * 0.88)
+      );
+      float flowTime = t * (0.035 + h1 * 0.018);
+      vec2 warp = vec2(
+        fbm(local * 1.45 + vec2(flowTime + h2 * 8.0, h1 * 13.0)),
+        fbm(local * 1.45 + vec2(7.3 + h3 * 9.0, -flowTime + h2 * 11.0))
+      ) - vec2(0.5);
+      vec2 warped = local + warp * (0.72 + age * 0.18);
+
+      float broad = fbm(warped * 1.45 + vec2(t * 0.018 + fi * 6.1, h2 * 7.0));
+      float medium = fbm(warped * 3.15 + vec2(-t * 0.032 + h1 * 12.0, fi * 4.7));
+      float fine = fbm(warped * 6.0 + vec2(t * 0.055 + h3 * 8.0, fi * 9.2));
+      float cloudField = broad * 0.56 + medium * 0.31 + fine * 0.13;
+
+      float irregularRadius = length(warped) + (medium - 0.5) * 0.30 + (broad - 0.5) * 0.16;
+      float silhouette = 1.0 - smoothstep(0.82, 1.52, irregularRadius);
+      float body = smoothstep(0.34, 0.65, cloudField) * silhouette;
+      float outerBillow = smoothstep(0.27, 0.52, cloudField)
+        * (1.0 - smoothstep(1.05, 1.68, irregularRadius));
+      bodySum += body * life * (0.84 + h1 * 0.16);
+      edgeSum += outerBillow * life * (0.22 + fine * 0.32);
+      detailSum += body * (1.0 - smoothstep(0.43, 0.74, medium)) * life;
     }
-    float a = clamp((total * 0.18 + detail) * density * intensity, 0.0, 0.78) * regionFade(uv);
-    vec3 c = mix(envColor, vec3(1.0), clamp(detail * 0.5, 0.0, 0.24));
-    return half4(c * a, a);
+
+    float alpha = clamp((bodySum * 0.19 + edgeSum * 0.052) * density * intensity, 0.0, 0.86) * regionFade(uv);
+    vec3 smokeColor = mix(envColor, vec3(0.94, 0.94, 0.92), clamp(detailSum * 0.035, 0.0, 0.12));
+    return half4(smokeColor * alpha, alpha);
   }`,
 
   "light-rays": `

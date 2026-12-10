@@ -69,32 +69,52 @@ function render() {
   const app = document.querySelector<HTMLDivElement>("#app")!;
   app.innerHTML = `
     <main>
-      <header>
-        <h1>Dynamic <span>Auras & Lights</span></h1>
-        <button id="close" class="icon-btn" title="Fechar painel">✕</button>
+      <header class="app-header">
+        <div class="brand-lockup">
+          <div class="brand-mark" aria-hidden="true">✦</div>
+          <div class="brand-copy">
+            <h1>Dynamic <span>Auras & Lights</span></h1>
+            <p>Iluminação e atmosfera para sua mesa</p>
+          </div>
+        </div>
+        <button id="close" class="icon-btn" title="Fechar painel" aria-label="Fechar painel">✕</button>
       </header>
 
-      <section id="empty" class="panel">
-        <p class="empty-title">Nenhum efeito ativo selecionado</p>
-        <p class="hint">Selecione um token ou desenho no mapa para configurar uma aura, criar um ambiente ou disparar um efeito especial.</p>
-        <label for="pick">Ou escolha um efeito ativo pela lista</label>
-        <select id="pick"><option value="">— efeitos ativos —</option></select>
+      <section id="empty" class="panel empty-state">
+        <div class="empty-mark" aria-hidden="true">✧</div>
+        <div class="empty-copy">
+          <p class="eyebrow">CENTRAL DE EFEITOS</p>
+          <h2 class="empty-title">Selecione algo no mapa</h2>
+          <p class="hint">Escolha um token ou desenho para configurar uma aura, criar uma região de ambiente ou disparar um efeito especial.</p>
+        </div>
+        <div class="empty-picker">
+          <label for="pick">OU ESCOLHA UM EFEITO ATIVO</label>
+          <select id="pick"><option value="">— efeitos ativos —</option></select>
+        </div>
       </section>
 
       <section id="editor" class="panel" hidden>
-        <div class="sel" id="selInfo"></div>
-        <p id="inactiveHint" class="hint" hidden>Este item não possui aura ativa. Use Ambiente para configurar elementos contínuos do cenário ou Especiais para disparos pontuais. Para criar uma aura, use o menu de contexto do token ou desenho.</p>
+        <div class="selection-card">
+          <div class="selection-mark" aria-hidden="true">◎</div>
+          <div class="selection-copy">
+            <span class="eyebrow">OBJETO EM FOCO</span>
+            <div class="sel" id="selInfo"></div>
+            <span class="selection-caption">Configuração sincronizada com a cena</span>
+          </div>
+          <span class="selection-indicator" aria-hidden="true"></span>
+        </div>
+        <p id="inactiveHint" class="helper-banner" hidden>Este item não possui aura ativa. Use Ambiente para configurar elementos contínuos do cenário ou Especiais para disparos pontuais. Para criar uma aura, use o menu de contexto do token ou desenho.</p>
 
         <nav class="editor-tabs" aria-label="Categorias de configuração">
-          <button type="button" class="tab-button is-active" data-tab="effect">Efeitos</button>
-          <button type="button" class="tab-button" data-tab="advanced">Avançado</button>
-          <button type="button" class="tab-button" data-tab="environment">Ambiente</button>
-          <button type="button" class="tab-button" data-tab="special">Especiais</button>
+          <button type="button" class="tab-button is-active" data-tab="effect" data-icon="✧">Efeitos</button>
+          <button type="button" class="tab-button" data-tab="advanced" data-icon="⌘">Avançado</button>
+          <button type="button" class="tab-button" data-tab="environment" data-icon="◌">Ambiente</button>
+          <button type="button" class="tab-button" data-tab="special" data-icon="✦">Especiais</button>
         </nav>
 
         <div class="config-layout">
           <section class="config-section" data-tab-panel="effect">
-            <div class="section-heading"><h2>Efeito</h2></div>
+            <div class="section-heading"><h2>Identidade da aura</h2><p>Escolha um preset e refine cor e alcance.</p></div>
             <div class="section-content">
               <div><label for="preset">Efeito / Preset</label><select id="preset">${presetOptions()}</select></div>
               <div class="row">
@@ -105,7 +125,7 @@ function render() {
           </section>
 
           <section class="config-section" data-tab-panel="effect">
-            <div class="section-heading"><h2>Gradiente</h2></div>
+            <div class="section-heading"><h2>Gradiente e cor</h2><p>Construa transições de cor para dar profundidade à iluminação.</p></div>
             <div class="section-content">
               <div class="row align-center">
                 <div class="grow"><label class="switch"><input id="gradientEnabled" type="checkbox" /><span class="track"></span><span class="switch-text">Ativar gradiente</span></label></div>
@@ -121,7 +141,7 @@ function render() {
           </section>
 
           <section class="config-section" data-tab-panel="advanced">
-            <div class="section-heading"><h2>Geometria</h2></div>
+            <div class="section-heading"><h2>Geometria e direção</h2><p>Defina o formato, a posição e a orientação da luz.</p></div>
             <div class="section-content">
               <div class="row">
                 <div class="grow" id="shapeField"><label for="shape">Formato</label><select id="shape"><option value="circle">Círculo</option><option value="square" id="shapeSquare">Quadrado</option><option value="cone">Cone</option><option value="line">Linha</option></select></div>
@@ -137,7 +157,7 @@ function render() {
           </section>
 
           <section class="config-section" data-tab-panel="advanced">
-            <div class="section-heading"><h2>Ajustes visuais</h2></div>
+            <div class="section-heading"><h2>Acabamento visual</h2><p>Ajuste mistura, suavidade, intensidade e ritmo.</p></div>
             <div class="section-content">
               <div><label for="blend">Modo de mistura</label><select id="blend">${BLEND_MODES.map((m) => `<option value="${m.value}">${m.label}</option>`).join("")}</select></div>
               <div><label for="softness">Suavidade <output id="softnessValue"></output></label><input id="softness" type="range" min="0" max="1" step="0.01" /></div>
@@ -224,11 +244,11 @@ function render() {
           </section>
 
           <section class="config-section" data-tab-panel="special">
-            <div class="section-heading"><h2>Efeito especial</h2></div>
+            <div class="section-heading"><h2>Fenômenos pontuais</h2><p>Dispare acontecimentos visuais em momentos específicos da cena.</p></div>
             <div class="section-content">
-              <p class="hint" style="margin:0 0 10px">Acontecimentos que o mestre dispara na hora, em tokens ou desenhos. Todos os jogadores veem.</p>
-              <div><label for="spEffect">Efeito</label><select id="spEffect">${specialOptions()}</select><p id="spHint" class="hint" style="margin:6px 0 0"></p></div>
-              <div class="row">
+              <p class="hint special-description">Acontecimentos que o mestre dispara na hora, em tokens ou desenhos. Todos os jogadores veem.</p>
+              <div class="special-effect-field"><label for="spEffect">Fenômeno</label><select id="spEffect">${specialOptions()}</select><p id="spHint" class="hint special-effect-hint"></p></div>
+              <div class="row special-color-row">
                 <div class="grow"><label for="spColor">Cor</label><input id="spColor" type="color" /></div>
                 <div class="grow"><label for="spRadius" id="spRadiusLabel">Raio</label><input id="spRadius" type="number" min="0" max="30" step="0.5" /></div>
               </div>
@@ -242,11 +262,11 @@ function render() {
               <label class="switch"><input id="spPersist" type="checkbox" /><span class="track"></span><span class="switch-text">Permanece até desfazer</span></label>
               <label class="switch"><input id="spTrail" type="checkbox" /><span class="track"></span><span class="switch-text">Deixar rastro residual ao final</span></label>
               <label class="switch" id="spRevealRow"><input id="spReveal" type="checkbox" /><span class="track"></span><span class="switch-text">Revelar token invisível ao final da entrada</span></label>
-              <div class="row" style="margin-top:6px">
-                <button type="button" id="spFire" class="grow">▶ Disparar</button>
+              <div class="row special-action-row">
+                <button type="button" id="spFire" class="grow">▶ Disparar efeito</button>
                 <button type="button" id="spStop" class="grow">■ Desfazer</button>
               </div>
-              <button type="button" id="spClear">Limpar todos os efeitos da cena</button>
+              <button type="button" id="spClear" class="special-clear">Limpar todos os efeitos da cena</button>
               <p id="spStatus" class="status" hidden></p>
             </div>
           </section>
@@ -287,7 +307,7 @@ function render() {
         <p id="status" class="status" hidden></p>
       </section>
 
-      <section class="panel" style="padding: 10px 14px;">
+      <section class="panel settings-panel">
         <details class="mine">
           <summary>Desempenho e Ajustes</summary>
           <div class="row" style="margin-top: 8px;">
@@ -303,7 +323,7 @@ function render() {
         </details>
       </section>
 
-      <details class="diag panel" style="padding: 10px 14px;">
+      <details class="diag panel diagnostics-panel">
         <summary>Diagnóstico</summary>
         <pre id="diagText"></pre>
       </details>
@@ -694,7 +714,7 @@ function render() {
     updateEnvironmentOutputs();
     envDirectionRow.hidden = false;
     const directionCopy: Record<EnvironmentId, { label: string; hint: string }> = {
-      smoke: { label: "Direção da deriva", hint: "O vento desloca a coluna de fumaça enquanto ela continua subindo." },
+      smoke: { label: "Direção da deriva", hint: "Na vista superior, a fumaça cresce em volume e se espalha como nuvens; a direção controla o vento que empurra essas massas pelo mapa." },
       "light-rays": { label: "Orientação dos feixes", hint: "Ajusta o eixo dos raios de luz no cenário." },
       leaves: { label: "Direção do vento", hint: "As folhas atravessam a região na direção escolhida, mantendo a queda e a rotação." },
       dust: { label: "Corrente de ar", hint: "As partículas flutuam e derivam na direção definida." },

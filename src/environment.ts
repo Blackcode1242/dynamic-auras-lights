@@ -21,9 +21,9 @@ export type EnvironmentDef = {
 
 export const ENVIRONMENTS: Record<EnvironmentId, EnvironmentDef> = {
   smoke: {
-    label: "Fumaça",
-    description: "Fumaça volumétrica que sobe em espirais, se dispersa e deriva com o vento.",
-    color: "#b9b9b2", intensity: 0.76, speed: 0.72, density: 1.05, scale: 1.15,
+    label: "Fumaça volumétrica",
+    description: "Massas densas vistas de cima: a fumaça cresce, se enrola em nuvens e se espalha com o vento.",
+    color: "#b9b9b2", intensity: 0.82, speed: 0.72, density: 1.25, scale: 1.25,
     direction: 270, blendMode: "SRC_OVER", placement: "above"
   },
   "light-rays": {
