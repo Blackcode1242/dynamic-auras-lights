@@ -1,5 +1,5 @@
-import { isCurve, isImage, isShape } from "@owlbear-rodeo/sdk";
-import type { Curve, Image, Item, Shape as ObrShape } from "@owlbear-rodeo/sdk";
+import { isCurve, isImage, isLine, isShape } from "@owlbear-rodeo/sdk";
+import type { Curve, Image, Item, Line as ObrLine, Shape as ObrShape } from "@owlbear-rodeo/sdk";
 import type { Schedule } from "./clock";
 
 export const EXTENSION_ID = "com.example.dynamic-auras-lights";
@@ -326,11 +326,11 @@ export function isToken(item: Item): item is Image {
 // ---- Desenhos (luz ambiente) ----
 // Formas e curvas desenhadas no mapa também podem ter aura: a luz preenche o contorno do desenho.
 export type Vec2 = { x: number; y: number };
-export type Area = ObrShape | Curve;
+export type Area = ObrShape | Curve | ObrLine;
 export const HIDE_KEY = `${EXTENSION_ID}/hidden-drawing`;
 
 export function isArea(item: Item): item is Area {
-  return isShape(item) || isCurve(item);
+  return isShape(item) || isCurve(item) || isLine(item);
 }
 export function isAuraTarget(item: Item): item is Image | Area {
   return isToken(item) || isArea(item);
@@ -340,17 +340,20 @@ export function isAuraTarget(item: Item): item is Image | Area {
 export function hideDrawing(item: Area) {
   const style = item.style as any;
   if (!item.metadata[HIDE_KEY]) {
-    item.metadata[HIDE_KEY] = { fill: style.fillOpacity, stroke: style.strokeOpacity };
+    item.metadata[HIDE_KEY] = {
+      ...(typeof style.fillOpacity === "number" ? { fill: style.fillOpacity } : {}),
+      ...(typeof style.strokeOpacity === "number" ? { stroke: style.strokeOpacity } : {})
+    };
   }
-  style.fillOpacity = 0;
-  style.strokeOpacity = 0;
+  if (typeof style.fillOpacity === "number") style.fillOpacity = 0;
+  if (typeof style.strokeOpacity === "number") style.strokeOpacity = 0;
 }
 export function showDrawing(item: Area) {
   const prev = item.metadata[HIDE_KEY] as { fill?: number; stroke?: number } | undefined;
   if (!prev) return;
   const style = item.style as any;
-  style.fillOpacity = typeof prev.fill === "number" ? prev.fill : 1;
-  style.strokeOpacity = typeof prev.stroke === "number" ? prev.stroke : 1;
+  if (typeof prev.fill === "number") style.fillOpacity = prev.fill;
+  if (typeof prev.stroke === "number") style.strokeOpacity = prev.stroke;
   delete item.metadata[HIDE_KEY];
 }
 export function isHidden(item: Item) {
@@ -368,6 +371,30 @@ export function areaPolygon(item: Area, center?: Vec2): Vec2[] {
     return { x: item.position.x + r.x, y: item.position.y + r.y };
   };
   if (isCurve(item)) return item.points.map(toWorld);
+  if (isLine(item)) {
+    const a = toWorld(item.startPosition);
+    const b = toWorld(item.endPosition);
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const length = Math.hypot(dx, dy);
+    const halfWidth = Math.max(0.5, (item.style.strokeWidth || 1) * Math.max(Math.abs(sx), Math.abs(sy)) / 2);
+    if (length < 0.001) {
+      return [
+        { x: a.x - halfWidth, y: a.y - halfWidth },
+        { x: a.x + halfWidth, y: a.y - halfWidth },
+        { x: a.x + halfWidth, y: a.y + halfWidth },
+        { x: a.x - halfWidth, y: a.y + halfWidth }
+      ];
+    }
+    const nx = (-dy / length) * halfWidth;
+    const ny = (dx / length) * halfWidth;
+    return [
+      { x: a.x + nx, y: a.y + ny },
+      { x: b.x + nx, y: b.y + ny },
+      { x: b.x - nx, y: b.y - ny },
+      { x: a.x - nx, y: a.y - ny }
+    ];
+  }
 
   const w = item.width;
   const h = item.height;
