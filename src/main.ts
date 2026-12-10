@@ -15,7 +15,7 @@ import type { SpecialConfig, SpecialId } from "./special";
 import type { Area, AuraConfig, BlendModeName, Direction, Group, Placement, Preset, PresetDef, Quality, Schedule, Shape } from "./shared";
 
 let selected: (Image | Area)[] = [];
-let active = false;
+let activeSelected: (Image | Area)[] = [];
 let draft: AuraConfig = loadDraft();
 let lastEdit = 0;
 let manualIds: string[] = [];
@@ -59,25 +59,19 @@ function render() {
     <main>
       <header>
         <h1>Dynamic <span>Auras & Lights</span></h1>
-        <div class="header-right">
-          <label class="switch" title="Ativar ou desativar aura">
-            <input id="active" type="checkbox" />
-            <span class="track"></span>
-            <span class="switch-text">Ativo</span>
-          </label>
-          <button id="close" class="icon-btn" title="Fechar painel">✕</button>
-        </div>
+        <button id="close" class="icon-btn" title="Fechar painel">✕</button>
       </header>
 
       <section id="empty" class="panel">
-        <p class="empty-title">Nenhum token selecionado</p>
-        <p class="hint">Selecione um token ou um desenho no mapa para configurar suas auras e luzes.</p>
-        <label for="pick">Ou escolha pela lista</label>
-        <select id="pick"><option value="">— escolher —</option></select>
+        <p class="empty-title">Nenhum efeito ativo selecionado</p>
+        <p class="hint">Selecione no mapa um token ou desenho que já tenha um efeito ativo. Para ativar, clique com o botão direito no item e escolha a opção de ativação.</p>
+        <label for="pick">Ou escolha um efeito ativo pela lista</label>
+        <select id="pick"><option value="">— efeitos ativos —</option></select>
       </section>
 
       <section id="editor" class="panel" hidden>
         <div class="sel" id="selInfo"></div>
+        <p id="inactiveHint" class="hint" hidden>Este item não possui aura ou luz ativa para editar. Ative o efeito pelo menu de contexto do token ou desenho. Os efeitos especiais continuam disponíveis separadamente.</p>
 
         <nav class="editor-tabs" aria-label="Categorias de configuração">
           <button type="button" class="tab-button is-active" data-tab="effect">Efeitos</button>
@@ -231,7 +225,6 @@ function render() {
   const emptyEl = $<HTMLElement>("#empty");
   const editorEl = $<HTMLElement>("#editor");
   const selInfo = $<HTMLElement>("#selInfo");
-  const activeEl = $<HTMLInputElement>("#active");
   const presetEl = $<HTMLSelectElement>("#preset");
   const colorEl = $<HTMLInputElement>("#color");
   const gradientEnabledEl = $<HTMLInputElement>("#gradientEnabled");
@@ -268,7 +261,6 @@ function render() {
   const angleEl = $<HTMLInputElement>("#angle");
   const widthEl = $<HTMLInputElement>("#width");
   const dirPad = $<HTMLElement>("#dirPad");
-  const shapeSquareOption = $<HTMLOptionElement>("#shapeSquare");
   let direction: Direction = draft.direction;
   const scheduleEl = $<HTMLSelectElement>("#schedule");
   const angleValue = $<HTMLOutputElement>("#angleValue");
@@ -299,25 +291,29 @@ function render() {
   const spStop = $<HTMLButtonElement>("#spStop");
   const spClear = $<HTMLButtonElement>("#spClear");
   const spStatus = $<HTMLElement>("#spStatus");
-  const activeSwitch = app.querySelector<HTMLElement>(".header-right .switch")!;
+  const inactiveHint = $<HTMLElement>("#inactiveHint");
+  let currentTab: "effect" | "advanced" | "special" = "effect";
+  let hadActiveSelection = false;
   let spDraft: SpecialConfig = loadSpecialDraft();
 
+  function setTab(tab: "effect" | "advanced" | "special") {
+    currentTab = tab;
+    app.querySelectorAll<HTMLButtonElement>(".tab-button").forEach((item) => {
+      const selectedTab = item.dataset.tab === tab;
+      item.classList.toggle("is-active", selectedTab);
+      item.setAttribute("aria-selected", String(selectedTab));
+    });
+    app.querySelectorAll<HTMLElement>("[data-tab-panel]").forEach((panel) => {
+      panel.hidden = panel.dataset.tabPanel !== tab;
+    });
+  }
   app.querySelectorAll<HTMLButtonElement>(".tab-button").forEach((button) => {
     button.addEventListener("click", () => {
       const tab = button.dataset.tab;
-      app.querySelectorAll<HTMLButtonElement>(".tab-button").forEach((item) => {
-        const selectedTab = item === button;
-        item.classList.toggle("is-active", selectedTab);
-        item.setAttribute("aria-selected", String(selectedTab));
-      });
-      app.querySelectorAll<HTMLElement>("[data-tab-panel]").forEach((panel) => {
-        panel.hidden = panel.dataset.tabPanel !== tab;
-      });
-      // O interruptor "Ativo" liga a aura contínua; na aba de efeitos especiais ele só confundiria.
-      activeSwitch.style.display = tab === "special" ? "none" : "";
+      if (tab === "effect" || tab === "advanced" || tab === "special") setTab(tab);
     });
   });
-  app.querySelector<HTMLButtonElement>('.tab-button[data-tab="effect"]')?.click();
+  setTab("effect");
 
   closeEl.addEventListener("click", () => {
     OBR.popover.close(EDITOR_ID).catch(() => {});
@@ -349,16 +345,13 @@ function render() {
     gradientAngleRow.hidden = gradientMode !== "linear";
     gradientMiddleColorField.hidden = gradientMode === "linear";
     gradientStop2Field.hidden = gradientMode === "linear";
-    const onlyAreas = selected.length > 0 && selected.every(isArea);
+    const onlyAreas = activeSelected.length > 0 && activeSelected.every(isArea);
     const shape = shapeEl.value;
     const directional = shape === "cone" || shape === "line";
     coneRow.hidden = shape !== "cone";
-    // Em desenhos a largura da linha é a do próprio desenho.
-    lineRow.hidden = onlyAreas || shape !== "line";
+    // Desenhos também podem definir a largura do feixe, além da direção e do ângulo.
+    lineRow.hidden = shape !== "line";
     dirRow.hidden = !directional;
-    // Em desenhos o "quadrado" não existe: o círculo já segue o contorno real.
-    shapeSquareOption.hidden = onlyAreas;
-    shapeSquareOption.disabled = onlyAreas;
     radiusLabel.textContent = onlyAreas ? (directional ? "Alcance" : "Expansão") : "Raio";
     spRadiusLabel.textContent = onlyAreas ? "Expansão" : "Raio (0 = tamanho da imagem)";
     spRevealRow.hidden = !selected.some((item) => isImage(item));
@@ -375,8 +368,7 @@ function render() {
     gradientAngleEl.value = String(cfg.gradientAngle);
     gradientStop2El.value = String(Math.round(cfg.gradientStop2 * 100));
     radiusEl.value = String(cfg.radius);
-    const onlyAreas = selected.length > 0 && selected.every(isArea);
-    shapeEl.value = onlyAreas && cfg.shape === "square" ? "circle" : cfg.shape;
+    shapeEl.value = cfg.shape;
     placementEl.value = cfg.placement;
     blendEl.value = cfg.blendMode;
     softnessEl.value = String(cfg.softness);
@@ -415,25 +407,42 @@ function render() {
   }
 
   function updateView(syncControls: boolean) {
-    const has = selected.length > 0;
-    emptyEl.hidden = has;
-    editorEl.hidden = !has;
-    if (!has) return;
-    selInfo.textContent = selected.length === 1
-      ? (selected[0].name || (isArea(selected[0]) ? "Desenho sem nome" : "Token sem nome"))
-      : `${selected.length} itens selecionados`;
-    const areas = selected.filter(isArea);
+    const hasSelection = selected.length > 0;
+    const hasActive = activeSelected.length > 0;
+    emptyEl.hidden = hasSelection;
+    editorEl.hidden = !hasSelection;
+    if (!hasSelection) {
+      hadActiveSelection = false;
+      return;
+    }
+
+    // Sem aura ativa, as abas de configuração contínua desaparecem; efeitos especiais seguem independentes.
+    if (!hasActive && currentTab !== "special") setTab("special");
+    else if (hasActive && !hadActiveSelection) setTab("effect");
+    hadActiveSelection = hasActive;
+    app.querySelectorAll<HTMLButtonElement>(".tab-button").forEach((button) => {
+      button.hidden = button.dataset.tab !== "special" && !hasActive;
+    });
+    inactiveHint.hidden = hasActive;
+
+    const displayItems = hasActive ? activeSelected : selected;
+    selInfo.textContent = displayItems.length === 1
+      ? (displayItems[0].name || (isArea(displayItems[0]) ? "Desenho sem nome" : "Token sem nome"))
+      : `${displayItems.length} itens selecionados`;
+    const areas = activeSelected.filter(isArea);
     hideRow.hidden = areas.length === 0;
     hideEl.checked = areas.length > 0 && areas.every(isHidden);
-    activeEl.checked = active;
-    if (syncControls) writeUi(draft);
-    else updateRows();
+    if (hasActive) {
+      if (syncControls) writeUi(draft);
+      else updateRows();
+    }
   }
 
   async function writeAura(config: AuraConfig) {
-    if (!selected.length) return;
+    // Nunca cria efeitos por uma edição acidental: só atualiza itens que já possuem aura ativa.
+    if (!activeSelected.length) return;
     try {
-      await OBR.scene.items.updateItems(selected, (items) => {
+      await OBR.scene.items.updateItems(activeSelected, (items) => {
         for (const item of items) item.metadata[AURA_KEY] = { ...config };
       });
       showStatus("");
@@ -443,28 +452,13 @@ function render() {
     }
   }
 
-  async function removeAura() {
-    if (!selected.length) return;
-    try {
-      await OBR.scene.items.updateItems(selected, (items) => {
-        for (const item of items) {
-          delete item.metadata[AURA_KEY];
-          if (isArea(item)) showDrawing(item);
-        }
-      });
-      showStatus("");
-    } catch (error) {
-      console.error(error);
-      showStatus("Não foi possível remover.");
-    }
-  }
 
   function showDiag(d: Record<string, string>) {
     diagEl.textContent = Object.entries(d).map(([k, v]) => `${k}: ${v}`).join("\n");
   }
 
   async function fillPicker() {
-    const all = (await OBR.scene.items.getItems()).filter(isAuraTarget);
+    const all = (await OBR.scene.items.getItems()).filter((item) => isAuraTarget(item) && Boolean(getAura(item)));
     const key = all.map((i) => i.id).join(",");
     if (key === pickerKey) return;
     pickerKey = key;
@@ -482,7 +476,7 @@ function render() {
       d["cena pronta"] = ready ? "sim" : "NÃO";
       if (!ready) {
         selected = [];
-        active = false;
+        activeSelected = [];
         updateView(true);
         showDiag(d);
         return;
@@ -513,9 +507,10 @@ function render() {
       d["itens encontrados"] = `${items.length} de ${ids.length}`;
       d["tipo/camada"] = items.map((i) => `${i.type}/${i.layer}`).join(", ") || "-";
       selected = items.filter(isAuraTarget);
+      activeSelected = selected.filter((item) => Boolean(getAura(item)));
       d["alvos válidos"] = String(selected.length);
-      const source = selected.find((token) => getAura(token));
-      active = Boolean(source);
+      d["efeitos ativos selecionados"] = String(activeSelected.length);
+      const source = activeSelected[0];
       const idle = Date.now() - lastEdit > 700;
       const sync = mode === "force" || mode === "poll" || idle;
       if (source && sync) draft = normalizeConfig(getAura(source));
@@ -531,7 +526,7 @@ function render() {
   function commit() {
     lastEdit = Date.now();
     saveDraft(draft);
-    if (!active) return;
+    if (!activeSelected.length) return;
     window.clearTimeout(writeTimer);
     writeTimer = window.setTimeout(() => { writeAura(draft); }, 40);
   }
@@ -662,7 +657,7 @@ function render() {
 
   function onPreset() {
     const preset: PresetDef = PRESETS[presetEl.value as Preset];
-    const onlyAreas = selected.length > 0 && selected.every(isArea);
+    const onlyAreas = activeSelected.length > 0 && activeSelected.every(isArea);
     draft = {
       ...readUi(),
       color: preset.color,
@@ -732,7 +727,7 @@ function render() {
   presetEl.addEventListener("change", onPreset);
 
   hideEl.addEventListener("change", async () => {
-    const areas = selected.filter(isArea);
+    const areas = activeSelected.filter(isArea);
     if (!areas.length) return;
     const hide = hideEl.checked;
     try {
@@ -749,18 +744,6 @@ function render() {
     }
   });
 
-  activeEl.addEventListener("change", async () => {
-    lastEdit = Date.now();
-    if (activeEl.checked) {
-      active = true;
-      draft = readUi();
-      saveDraft(draft);
-      await writeAura(draft);
-    } else {
-      active = false;
-      await removeAura();
-    }
-  });
 
   OBR.player.onChange(() => {
     manualIds = [];
