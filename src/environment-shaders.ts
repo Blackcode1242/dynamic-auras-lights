@@ -141,7 +141,7 @@ const EFFECTS: Record<EnvironmentId, string> = {
       alpha += leaf * (0.55 + 0.45 * h1);
       veinAlpha += vein * leaf;
     }
-    float aOut = clamp(alpha * intensity * 0.28, 0.0, 0.9);
+    float aOut = clamp(alpha * density * intensity * 0.28, 0.0, 0.9);
     vec3 c = mix(envColor, vec3(1.0), clamp(veinAlpha * 0.08, 0.0, 0.18));
     return half4(c * aOut, aOut);
   }`,
