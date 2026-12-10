@@ -671,7 +671,7 @@ function render() {
     envDirection.value = String(cfg.direction);
     envPlacement.value = cfg.placement;
     updateEnvironmentOutputs();
-    envDirectionRow.hidden = cfg.effect === "dust" || cfg.effect === "caustics" || cfg.effect === "foliage-shadows";
+    envDirectionRow.hidden = cfg.effect === "smoke" || cfg.effect === "dust" || cfg.effect === "caustics" || cfg.effect === "foliage-shadows";
   }
 
   function readEnvironmentUi(): EnvironmentConfig {
