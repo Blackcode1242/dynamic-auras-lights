@@ -9,6 +9,7 @@ const COMMON = `
   uniform float speed;
   uniform float density;
   uniform float envScale;
+  uniform float envFeather;
   uniform vec2 envDirection;
   uniform float seed;
   uniform vec3 envColor;
@@ -46,7 +47,7 @@ const COMMON = `
   float regionFade(vec2 uv) {
     vec2 edgePx = min(uv, vec2(1.0) - uv) * size;
     float edgeDistance = min(edgePx.x, edgePx.y);
-    float feather = max(18.0, min(size.x, size.y) * 0.17);
+    float feather = max(18.0, envFeather);
     float breakup = 0.86 + 0.28 * fbm(uv * vec2(5.3, 4.7) + vec2(seed * 0.013, 7.1));
     return smoothstep(0.0, feather, edgeDistance * breakup);
   }
@@ -212,6 +213,7 @@ const EFFECTS: Record<EnvironmentId, string> = {
       spark *= 0.45 + 0.55 * sin(t * 6.0 + fj * 11.0);
       rgbSum += vec3(1.0, 0.72, 0.36) * spark * 0.7;
       alphaSum += spark * 0.7;
+      rgbWeight += spark * 0.7;
     }
 
     float region = regionFade(uv);
