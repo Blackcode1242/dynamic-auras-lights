@@ -920,7 +920,7 @@ function render() {
 
   function readSpecialUi(): SpecialConfig {
     return normalizeSpecial({
-      effect: spEffect.value as SpecialId,
+      effect: spEffect.value as SelectableSpecialId,
       color: spColor.value,
       radius: Number(spRadius.value),
       duration: Number(spDuration.value),
@@ -953,7 +953,7 @@ function render() {
 
   // Trocar de efeito traz as sugestões dele (cor, duração e se permanece); o resto da escolha é mantido.
   function onSpecialEffect() {
-    const def = SPECIALS[spEffect.value as SpecialId];
+    const def = SPECIALS[spEffect.value as SelectableSpecialId];
     spDraft = { ...readSpecialUi(), color: def.color, duration: def.duration, persist: def.persist };
     saveSpecialDraft(spDraft);
     writeSpecialUi(spDraft);
