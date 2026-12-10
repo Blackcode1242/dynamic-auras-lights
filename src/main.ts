@@ -65,13 +65,29 @@ function environmentOptions() {
   ).join("");
 }
 
+
+const PRESET_EMOJIS: Record<Preset, string> = {
+  torch: "🔥", candle: "🕯️", faulty: "💡", neon: "🟣", lightning: "⚡", static: "💡",
+  pulse: "🟣", heartbeat: "❤️", spectral: "👻", ring: "⭕", emergency: "🚨", beacon: "🚨",
+  sonar: "📡", shield: "🛡️", electric: "⚡", sparkle: "✨",
+  poison: "☠️", burning: "🔥", frozen: "❄️", blessed: "✨", frightened: "👁️", stunned: "💫"
+};
+const ENVIRONMENT_EMOJIS: Record<EnvironmentId, string> = {
+  smoke: "🌫️", "light-rays": "🌤️", leaves: "🍃", dust: "🌪️", embers: "🔥"
+};
+const SPECIAL_EMOJIS: Record<SpecialId, string> = {
+  reveal: "👁️", impact: "💥", manifest: "🌀", rupture: "💢", discharge: "⚡",
+  dissipation: "🌫️", corruption: "☣️", crystal: "💎", residual: "✨", eclipse: "🌑",
+  seal: "🔮", echo: "〰️", distortion: "🫧", vigil: "👁️"
+};
+
 function presetGalleryMarkup() {
   return (Object.keys(GROUP_LABELS) as Group[]).map((group) => {
     const cards = (Object.entries(PRESETS) as [Preset, (typeof PRESETS)[Preset]][])
       .filter(([, preset]) => preset.group === group)
       .map(([id, preset]) => `
         <button type="button" class="gallery-card" data-preset="${id}" aria-pressed="false">
-          <span class="gallery-emoji" aria-hidden="true">✨</span>
+          <span class="gallery-emoji" aria-hidden="true">${PRESET_EMOJIS[id]}</span>
           <span class="gallery-name">${preset.label}</span>
         </button>`).join("");
     return `<section class="gallery-group"><h3>${GROUP_LABELS[group]}</h3><div class="gallery-grid">${cards}</div></section>`;
@@ -83,7 +99,7 @@ function environmentGalleryMarkup() {
     const effect = ENVIRONMENTS[id];
     return `
       <button type="button" class="gallery-card" data-environment="${id}" aria-pressed="false">
-        <span class="gallery-emoji" aria-hidden="true">✨</span>
+        <span class="gallery-emoji" aria-hidden="true">${ENVIRONMENT_EMOJIS[id]}</span>
         <span class="gallery-name">${effect.label}</span>
       </button>`;
   }).join("");
@@ -95,7 +111,7 @@ function specialGalleryMarkup() {
       const effect = SPECIALS[id];
       return `
         <button type="button" class="gallery-card" data-special="${id}" aria-pressed="false">
-          <span class="gallery-emoji" aria-hidden="true">✨</span>
+          <span class="gallery-emoji" aria-hidden="true">${SPECIAL_EMOJIS[id]}</span>
           <span class="gallery-name">${effect.label}</span>
         </button>`;
     }).join("");
@@ -180,7 +196,7 @@ function render() {
             </div>
           </section>
 
-          <section class="config-section" data-tab-panel="advanced">
+          <section class="config-section advanced-gradient" data-tab-panel="advanced">
             <div class="section-heading"><h2>Gradiente</h2></div>
             <div class="section-content">
               <div class="row align-center">
@@ -196,7 +212,7 @@ function render() {
             </div>
           </section>
 
-          <section class="config-section" data-tab-panel="advanced">
+          <section class="config-section advanced-geometry" data-tab-panel="advanced">
             <div class="section-heading"><h2>Geometria e direção</h2></div>
             <div class="section-content">
               <div class="row">
@@ -211,9 +227,9 @@ function render() {
             </div>
           </section>
 
-          <section class="config-section" data-tab-panel="advanced">
+          <section class="config-section advanced-movement" data-tab-panel="advanced">
             <div class="section-heading"><h2>Movimento</h2></div>
-            <div class="section-content">
+            <div class="section-content movement-content">
               <div><label for="softness">Suavidade <output id="softnessValue"></output></label><input id="softness" type="range" min="0" max="1" step="0.01" /></div>
               <div><label for="intensity">Intensidade <output id="intensityValue"></output></label><input id="intensity" type="range" min="0.1" max="1.5" step="0.01" /></div>
               <div><label for="speed">Velocidade <output id="speedValue"></output></label><input id="speed" type="range" min="0" max="8" step="0.1" /></div>
@@ -263,15 +279,16 @@ function render() {
             <div class="section-content special-content">
               <select id="spEffect" hidden>${specialOptions()}</select>
               <div id="spGallery" class="effects-gallery special-gallery">${specialGalleryMarkup()}</div>
-              <div class="row">
-                <div class="grow"><label for="spRadius" id="spRadiusLabel">Raio</label><input id="spRadius" type="number" min="0" max="30" step="0.5" /></div>
-                <div class="grow"><label for="spDuration">Duração <output id="spDurationValue"></output></label><input id="spDuration" type="range" min="0.5" max="20" step="0.5" /></div>
+              <div class="special-settings-grid">
+                <div><label for="spDuration">Duração <output id="spDurationValue"></output></label><input id="spDuration" type="range" min="0.5" max="20" step="0.5" /></div>
+                <div><label for="spIntensity">Intensidade <output id="spIntensityValue"></output></label><input id="spIntensity" type="range" min="0.2" max="1.6" step="0.05" /></div>
+                <div><label for="spSpeed">Velocidade <output id="spSpeedValue"></output></label><input id="spSpeed" type="range" min="0.2" max="4" step="0.1" /></div>
               </div>
-              <div><label for="spIntensity">Intensidade <output id="spIntensityValue"></output></label><input id="spIntensity" type="range" min="0.2" max="1.6" step="0.05" /></div>
-              <div><label for="spSpeed">Velocidade <output id="spSpeedValue"></output></label><input id="spSpeed" type="range" min="0.2" max="4" step="0.1" /></div>
-              <label class="switch"><input id="spPersist" type="checkbox" /><span class="track"></span><span class="switch-text">Permanece até desfazer</span></label>
-              <label class="switch"><input id="spTrail" type="checkbox" /><span class="track"></span><span class="switch-text">Deixar rastro residual ao final</span></label>
-              <label class="switch" id="spRevealRow"><input id="spReveal" type="checkbox" /><span class="track"></span><span class="switch-text">Revelar token invisível ao final da entrada</span></label>
+              <div class="special-options-grid">
+                <label class="switch"><input id="spPersist" type="checkbox" /><span class="track"></span><span class="switch-text">Permanece até desfazer</span></label>
+                <label class="switch"><input id="spTrail" type="checkbox" /><span class="track"></span><span class="switch-text">Deixar rastro residual ao final</span></label>
+                <label class="switch" id="spRevealRow"><input id="spReveal" type="checkbox" /><span class="track"></span><span class="switch-text">Revelar token invisível ao final da entrada</span></label>
+              </div>
               <div class="row special-action-row">
                 <button type="button" id="spFire" class="grow">▶ Disparar efeito</button>
                 <button type="button" id="spStop" class="grow">■ Desfazer</button>
@@ -394,8 +411,7 @@ function render() {
   const qualityEl = $<HTMLSelectElement>("#quality");
   const spEffect = $<HTMLSelectElement>("#spEffect");
   const spColor = sharedColorEl;
-  const spRadius = $<HTMLInputElement>("#spRadius");
-  const spRadiusLabel = $<HTMLElement>("#spRadiusLabel");
+  const spRadius = radiusEl;
   const spDuration = $<HTMLInputElement>("#spDuration");
   const spDurationValue = $<HTMLOutputElement>("#spDurationValue");
   const spIntensity = $<HTMLInputElement>("#spIntensity");
@@ -443,11 +459,23 @@ function render() {
     sharedColorEl.value = config.color;
     sharedBlendEl.value = config.blendMode;
     sharedPlacementEl.value = config.placement;
-    sharedRadiusField.hidden = currentTab === "environment" || currentTab === "special";
-    if (currentTab !== "environment" && currentTab !== "special") radiusEl.value = String(draft.radius);
-    const areas = activeSelected.filter(isArea);
-    hideRow.hidden = !(currentTab === "effect" || currentTab === "advanced") || areas.length === 0;
-    if (areas.length && (currentTab === "effect" || currentTab === "advanced")) hideEl.checked = areas.every(isHidden);
+    sharedRadiusField.hidden = currentTab === "environment";
+    radiusEl.value = String(currentTab === "special" ? spDraft.radius : draft.radius);
+    const areas = selected.filter(isArea);
+    hideRow.hidden = areas.length === 0;
+    if (areas.length) hideEl.checked = areas.every(isHidden);
+    if (currentTab === "special") {
+      const onlyAreas = selected.length > 0 && selected.every(isArea);
+      radiusLabel.textContent = onlyAreas ? "Expansão" : "Raio (0 = tamanho da imagem)";
+      radiusEl.min = "0";
+      radiusEl.max = "30";
+    } else {
+      const onlyAreas = activeSelected.length > 0 && activeSelected.every(isArea);
+      const directional = shapeEl.value === "cone" || shapeEl.value === "line";
+      radiusLabel.textContent = onlyAreas ? (directional ? "Alcance" : "Expansão") : "Raio";
+      radiusEl.min = onlyAreas && !directional ? "0" : "0.5";
+      radiusEl.max = "20";
+    }
   }
 
   function setTab(tab: "effect" | "advanced" | "environment" | "special") {
@@ -518,7 +546,6 @@ function render() {
       : "Largura da linha";
     dirRow.hidden = !directional;
     radiusLabel.textContent = onlyAreas ? (directional ? "Alcance" : "Expansão") : "Raio";
-    spRadiusLabel.textContent = onlyAreas ? "Expansão" : "Raio (0 = tamanho da imagem)";
     spRevealRow.hidden = !selected.some((item) => isImage(item));
     radiusEl.min = onlyAreas && !directional ? "0" : "0.5";
   }
@@ -606,8 +633,8 @@ function render() {
     selInfo.textContent = displayItems.length === 1
       ? (displayItems[0].name || (isArea(displayItems[0]) ? "Desenho sem nome" : "Token sem nome"))
       : `${displayItems.length} itens selecionados`;
-    const areas = activeSelected.filter(isArea);
-    hideRow.hidden = !(currentTab === "effect" || currentTab === "advanced") || areas.length === 0;
+    const areas = selected.filter(isArea);
+    hideRow.hidden = areas.length === 0;
     hideEl.checked = areas.length > 0 && areas.every(isHidden);
     envActivate.hidden = selected.length > 0 && activeEnvironmentSelected.length === selected.length;
     envRemove.hidden = !hasEnvironment;
@@ -1004,9 +1031,10 @@ function render() {
     commit();
   }
 
-  for (const el of [gradientColorEl, gradientColor2El, gradientAngleEl, gradientStop2El, radiusEl, softnessEl, intensityEl, speedEl, angleEl, widthEl]) el.addEventListener("input", onEdit);
+  for (const el of [gradientColorEl, gradientColor2El, gradientAngleEl, gradientStop2El, softnessEl, intensityEl, speedEl, angleEl, widthEl]) el.addEventListener("input", onEdit);
+  radiusEl.addEventListener("input", () => currentTab === "special" ? onSpecialEdit() : onEdit());
   for (const el of [gradientEnabledEl, gradientModeEl, shapeEl, scheduleEl]) el.addEventListener("change", onEdit);
-  for (const el of [spRadius, spDuration, spIntensity, spSpeed]) el.addEventListener("input", onSpecialEdit);
+  for (const el of [spDuration, spIntensity, spSpeed]) el.addEventListener("input", onSpecialEdit);
   for (const el of [spPersist, spTrail, spReveal]) el.addEventListener("change", onSpecialEdit);
   for (const el of [envIntensity, envSpeed, envDensity, envScale, envDirection]) {
     el.addEventListener("input", onEnvironmentEdit);
@@ -1087,7 +1115,7 @@ function render() {
   qualityEl.addEventListener("change", () => setSettings({ quality: qualityEl.value as Quality }));
 
   hideEl.addEventListener("change", async () => {
-    const areas = activeSelected.filter(isArea);
+    const areas = selected.filter(isArea);
     if (!areas.length) return;
     const hide = hideEl.checked;
     try {
